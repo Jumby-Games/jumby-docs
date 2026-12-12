@@ -19,6 +19,7 @@ Jumby skills are instructions for coding agents such as Claude Code, Cursor, and
 ## Agent workflow
 
 1. Read the relevant skills and [Quickstart](/quickstart/). Scaffold the project with the CLI or integrate an existing game.
-2. Implement gameplay and wire in the SDK. A game is not publishable until the mandatory SDK and lifecycle are integrated.
-3. Use `jumby dev` to test in the local runtime. Fix validation failures and check the production build.
-4. Use [MCP tools](/mcp/) to look up docs, requirements, or build status. Publish only with `jumby publish`.
+2. Follow the [v1 SDK reference](/game-sdk/) rather than copying pre-v1 scaffold calls. Initialize once, report lifecycle in order, and register engine pause, resume, and mute handlers using `jumby.on`.
+3. Store progress through `jumby.save`; do not patch browser storage. Treat ads, login, sharing, analytics, and leaderboards as optional. Keep ad-network code and account credentials out of the game.
+4. Play standalone with `jumby dev --no-shell`. Separately test the [v1 iframe contract](/iframe-bridge/) in a compatible player shell, including unavailable capabilities and guest behavior. Build and fix validation failures.
+5. Use [MCP tools](/mcp/) to look up docs, requirements, or build status. Follow the [publishing checklist](/publishing/) and publish only with `jumby publish`.
