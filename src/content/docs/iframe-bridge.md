@@ -1,25 +1,59 @@
 ---
 title: Iframe bridge protocol
-description: Understand the handshake, lifecycle, capabilities, and validation contract between the SDK and player shell.
+description: v1 postMessage envelopes, handshake, lifecycle controls, and capability request schemas.
 ---
 
-## Participants and trust boundary
+The source of truth is [`@jumby/protocol` v1](https://github.com/Jumby-Games/jumby-sdk/tree/main/packages/protocol). Use [`@jumby/game-sdk`](/game-sdk/) in games rather than sending messages directly.
 
-The player shell at `jumby.gg` embeds an immutable game build in a restricted iframe, served separately from the main application. The planned delivery origin is `play.jumby.gg`; the host's game origin is configurable. Game code should use [the SDK](/game-sdk/), not hard-code the deployment origin or send its own bridge messages. The game's iframe must not have access to the main application's authenticated session.
+## Participants and validation
 
-## Initialization and message responsibilities
+The shell loads an immutable build at `/g/<gameId>/<buildId>/index.html` on the configured runtime origin. The production frame has `sandbox="allow-scripts"` (no `allow-same-origin`) and allows fullscreen. Its origin is opaque: the shell accepts messages only from its current iframe's `contentWindow` with `event.origin === "null"`. It replies to that window with `postMessage(message, "*")` because the opaque origin cannot be targeted by name. This exception applies only to shell-to-game traffic. The SDK targets the exact configured shell origin and accepts messages only from that origin and `window.parent`.
 
-| Stage | Contract |
-| --- | --- |
-| Initialization | The game initializes the SDK with its game ID. The SDK and player shell establish a validated runtime context and check SDK and protocol compatibility. A missing runtime or incompatible integration is an initialization error. |
-| Capability negotiation | The runtime makes the supported capabilities and permitted session context available. A game must not assume an optional capability is present or that a player is signed in. |
-| Gameplay | The SDK and player shell communicate [lifecycle events](/game-sdk/#lifecycle) and runtime errors. The shell handles loading and error states, fullscreen, and platform pause and resume controls. |
-| Optional requests | The bridge is designed to support analytics, advertising, and saves when those capabilities are available. The platform authorizes the requests; the game does not own the underlying player session or ad reward validation. |
+Both ends validate messages with the protocol guards. The shell checks the published game ID, SDK compatibility, session, and method capability. It limits concurrent and repeated requests. The API validates the published game and enforces account authorization and rate limits.
 
-## Message validation
+## Message envelopes and handshake
 
-- Treat game code and its messages as untrusted. Validate the origin, message schema, and authorization for every message exchanged across the boundary.
-- Apply per-game authorization and rate limits. Keep runtime credentials short-lived and never embed privileged credentials in game builds.
-- Validate SDK initialization, protocol compatibility, and lifecycle behavior in a test runtime, not just by inspecting the bundle.
+All messages contain `channel: "jumby"`, `protocolVersion: 1`, and `type`. The shell accepts stable SDK versions `1.x.y`, not prereleases.
 
-This page documents the behavioral contract. For exact wire types, use the protocol package in [jumby-sdk](https://github.com/Jumby-Games/jumby-sdk) for the version you are integrating. The v1 product specification does not define transport details, message envelopes, or error codes.
+| Direction | Type | Other fields |
+| --- | --- | --- |
+| Game → shell | `sdk.initialize` | `requestId`, `gameId`, `sdkVersion` |
+| Shell → game | `shell.initialize.result` | `requestId`, then `ok: true` with `session` and `capabilities: string[]`, or `ok: false` with `error`. |
+| Game → shell | `sdk.lifecycle` | `sessionId`, `event: GameLifecycleEvent` |
+| Shell → game | `shell.lifecycle` | `sessionId`, `event: ShellControlEvent` |
+| Game → shell | `sdk.request` | `requestId`, `sessionId`, `method`, `params` |
+| Shell → game | `shell.request.progress` | Same `requestId`, `sessionId`, and `method` as an ad request, with `stage: "started"`. |
+| Shell → game | `shell.response` | Same `requestId`, `sessionId`, and `method`, then `ok: true` with `result`, or `ok: false` with `error`. |
+
+The SDK matches the initialize reply by `requestId` and verifies the returned `gameId`. The negotiated `sessionId` is required on later messages. Responses and ad progress must also match the outstanding request ID and method. The shell returns `INCOMPATIBLE_GAME` for an SDK version or game ID mismatch and ignores malformed or misrouted messages.
+
+`session` includes `gameId` and `sessionId`. The protocol permits optional `locale`, `profile`, and `player: { id, displayName? }`; the current shell sends only the two IDs and the optional signed-in `profile`. `PlayerProfile` is `{ playerId: string, displayName: string, avatarUrl: string | null }`, using an opaque per-game player ID, not credentials. Errors have `{ code: string, message: string }`.
+
+## Lifecycle and controls
+
+Game-to-shell events have `{ type }` with one of `game.ready`, `game.start`, `game.pause`, `game.resume`, `game.over`, or `game.restart`. A `game.error` event has `{ type: "game.error", error: { code, message } }`. See [Lifecycle and shell callbacks](/game-sdk/#lifecycle-and-shell-callbacks) for valid outgoing transitions.
+
+Shell controls are `{ type: "game.pause" }`, `{ type: "game.resume" }`, and `{ type: "game.audioMute", muted: boolean }`. The schema also permits `game.error` in this direction. The SDK suppresses repeated pause/resume and unchanged mute states. Apply controls locally without echoing them. For an ad that starts, the shell sends `shell.request.progress`, pauses the game, and resumes it after the break.
+
+## Capability methods
+
+Capabilities are method strings. These are wire-level parameters and successful results, not necessarily the SDK wrapper's return types. `key`, `name`, and `leaderboardId` are strings. `SaveEntry` is `{ value: JsonValue, schemaVersion: number }`; `LeaderboardEntry` is `{ rank: number, score: number, player: PlayerProfile }`.
+
+| Method | `params` | `result` |
+| --- | --- | --- |
+| `analytics.track` | `{ name, properties?: Record<string, JsonValue> }` | `null` |
+| `ads.showCommercial` | `null` | `{ completed: boolean }` |
+| `ads.showRewarded` | `null` or `{ placement?: string }` | `{ completed: boolean }` |
+| `save.get` | `{ key }` | `{ found: false }` or `{ found: true, value: JsonValue, schemaVersion?: number }` |
+| `save.set` | `{ key, value: JsonValue, schemaVersion?: number }` | `null` |
+| `save.delete` | `{ key }` | `null` |
+| `save.getAll` | `null` | `Record<string, SaveEntry>` |
+| `player.login` | `null` | `{ signedIn: boolean }` |
+| `player.getProfile` | `null` | `PlayerProfile` or `null` |
+| `share.createUrl` | `{ params: Record<string, string> }` | `{ url: string }` |
+| `share.getParam` | `{ name }` | `{ value: string \| null }` |
+| `leaderboards.submitScore` | `{ leaderboardId, periodKey?: string, score: number }` | `null` |
+| `leaderboards.getTopScores` | `{ leaderboardId, periodKey?: string, limit?: number }` | `LeaderboardEntry[]` |
+| `leaderboards.getPlayerRank` | `{ leaderboardId, periodKey?: string }` | `LeaderboardEntry` or `null` |
+
+The current shell reserves the four save methods, score submission, and player rank for signed-in sessions. An advertised method is not a promise that an ad or backend operation will succeed. Economy and analytics helpers compose existing methods; they have no extra wire message types.
