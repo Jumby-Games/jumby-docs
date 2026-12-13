@@ -69,11 +69,11 @@ The [Multiplayer preview](/multiplayer/) uses the v1 `sdk.request` and `shell.re
 | `multiplayer.createRoom` | `{ maxPlayers?: number, isPublic?: boolean, metadata?: MultiplayerState }` | Room ticket |
 | `multiplayer.joinRoom` | `{ codeOrRoomId: string }` | Room ticket |
 | `multiplayer.quickMatch` | `{ maxPlayers?: number, metadata?: MultiplayerState }` | Room ticket |
-| `multiplayer.listRooms` | `null` | `{ rooms: [...] }` |
+| `multiplayer.listRooms` | `null` | `{ rooms: RoomListing[] }` |
 
 A room ticket is `{ roomId, code, wsUrl, token, shareUrl, playerId }`, all strings. The hosted code is six characters and the hosted room ID is 64 hex characters. The SDK encodes `quickMatch`'s `mode` option as `metadata.mode`. The shell's preview validator also permits top-level `mode` and null create/quick-match params, but the SDK does not send those forms.
 
-**Preview compatibility:** the hosted listing entries are `{ roomId, code, playerCount, maxPlayers, metadata? }`. The SDK response validator expects `{ id, code, playerCount, maxPlayers, metadata }`. An empty hosted list validates, but a non-empty hosted list from these revisions does not. Join by code or use quick match instead.
+`RoomListing` is `{ id: string, code: string, playerCount: number, maxPlayers: number, metadata: MultiplayerState }`. Here `id` is the room ID, and `metadata` is always an object (`{}` when unset).
 
 ## Multiplayer WebSocket frames
 

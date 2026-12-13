@@ -3,7 +3,7 @@ title: Multiplayer
 description: Create and join rooms, invite players, and synchronize game state with the Jumby multiplayer SDK.
 ---
 
-Multiplayer v1 is in preview. This guide tracks [SDK PR #4](https://github.com/Jumby-Games/jumby-sdk/pull/4) and [player shell and backend PR #14](https://github.com/Jumby-Games/jumby-core/pull/14). Use an SDK build that includes `jumby.multiplayer`; do not assume every player deployment supports it.
+Multiplayer v1 is in preview. Use an SDK build that includes `jumby.multiplayer`; do not assume every player deployment supports it.
 
 ## Find or create a room
 
@@ -14,9 +14,9 @@ After [initialization](/game-sdk/#imports-and-initialization), use `jumby.multip
 | `createRoom(options?: MultiplayerCreateRoomOptions)` | `Promise<MultiplayerRoom \| null>` | Creates a room. Options: `maxPlayers?: number`, `isPublic?: boolean`, and `metadata?: MultiplayerState`. Defaults to four players and private. |
 | `joinRoom(codeOrRoomId: string)` | `Promise<MultiplayerRoom \| null>` | Joins an existing room by its six-character code or room ID. |
 | `quickMatch(options?: MultiplayerQuickMatchOptions)` | `Promise<MultiplayerRoom \| null>` | Joins an eligible public room or creates one immediately. Options: `maxPlayers?: number`, `mode?: string`, and `metadata?: MultiplayerState`. The hosted matchmaker filters by room size and mode when provided. Use `mode` or `metadata.mode`, not both. |
-| `listRooms()` | `Promise<MultiplayerRoomListing[]>` | Lists public, unlocked rooms with space. The SDK listing shape is `{ id, code, playerCount, maxPlayers, metadata }`. |
+| `listRooms()` | `Promise<MultiplayerRoomListing[]>` | Lists public, unlocked rooms with space. Each listing has `{ id, code, playerCount, maxPlayers, metadata }`. Use `id` or `code` to join; `metadata` is an empty object if none was set. |
 
-`MultiplayerState` is `Record<string, JsonValue>`. Missing capabilities and some bridge failures (such as timeouts) return `null` for room entry or `[]` for listings. Invalid input, room errors, and connection failures can reject. The preview hosted listing response does not yet match the SDK's validator; see the [wire compatibility note](/iframe-bridge/#multiplayer-bridge-requests).
+`MultiplayerState` is `Record<string, JsonValue>`. Missing capabilities and some bridge failures (such as timeouts) return `null` for room entry or `[]` for listings. Invalid input, room errors, and connection failures can reject.
 
 ## Invite another player
 
