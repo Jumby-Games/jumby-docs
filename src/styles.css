@@ -47,24 +47,10 @@
   --art-field: #eee8fc;
 }
 
-.site-title,
 main h1,
 .sl-markdown-content :is(h2, h3) {
   font-family: var(--jumby-display);
   font-weight: 800;
-}
-
-.site-title {
-  letter-spacing: -0.025em;
-}
-
-.site-title::before {
-  content: "";
-  flex: none;
-  width: 2rem;
-  height: 2rem;
-  border-radius: 0.55rem;
-  background: url("/brand/jumby-mascot-avatar.webp") center / cover no-repeat;
 }
 
 main h1 {

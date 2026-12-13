@@ -1,0 +1,34 @@
+---
+const { siteTitle, siteTitleHref } = Astro.locals.starlightRoute;
+---
+
+<a href={siteTitleHref} class="site-title" aria-label={siteTitle}>
+  <span class="wordmark">
+    <img src="/brand/jumby-logo.svg" width="96" height="49" alt="" />
+  </span>
+  <span translate="no">Docs</span>
+</a>
+
+<style>
+  .site-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    color: var(--sl-color-gray-2);
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .wordmark {
+    flex: none;
+    padding-inline: 0.45rem;
+    border-radius: 0.45rem;
+    background: var(--jumby-purple-strong);
+  }
+
+  img {
+    display: block;
+    width: auto;
+    height: 2.4rem;
+  }
+</style>
