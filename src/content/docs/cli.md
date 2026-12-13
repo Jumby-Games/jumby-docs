@@ -31,6 +31,7 @@ The CLI requires Node.js 20 or later. The install command applies when the packa
 
 - The local emulator supports the v1 handshake, lifecycle, pause/resume/mute, and simulated feature responses. Verify the hosted player's [loading](/game-sdk/#loading-screens), [ad](/game-sdk/#ads), and [mobile](/game-sdk/#mobile-play) behavior separately.
 - Run `jumby build` before `jumby validate` when checking production output. Use `jumby validate --skip-build-check` for an early source/config check, `--strict` to treat warnings as errors, or `--json` for a structured report.
+- CLI builds with [splash theme support](/publishing/#splash-theme) validate the optional `splash` object in `jumby.config.json` and sync it to the game during `jumby publish`.
 - The source scan recognizes v1 calls such as `jumby.ready()` and the namespaced shell events. A passing scan does not exercise the bridge.
 - Use `jumby publish --dry-run` to build, validate, and package without uploading.
 
