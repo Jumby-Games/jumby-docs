@@ -3,7 +3,16 @@ const { slug } = Astro.props;
 ---
 
 <jumby-doc-actions data-pagefind-ignore>
-  <button type="button" hidden data-markdown={`/markdown/${slug}.md`}>Copy Markdown</button>
+  <button type="button" hidden data-markdown={`/markdown/${slug}.md`}>
+    <svg class="copy-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="8" y="8" width="12" height="12" rx="2" />
+      <path d="M16 4H6a2 2 0 0 0-2 2v10" />
+    </svg>
+    <svg class="check-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="m5 12 4 4L19 6" />
+    </svg>
+    <span>Copy page</span>
+  </button>
   <span role="status"></span>
 </jumby-doc-actions>
 
@@ -11,13 +20,23 @@ const { slug } = Astro.props;
   class DocActions extends HTMLElement {
     connectedCallback() {
       const button = this.querySelector("button")!;
+      const label = button.querySelector("span")!;
       const status = this.querySelector('[role="status"]')!;
+      let resetTimer: number | undefined;
       button.hidden = false;
+
+      const reset = () => {
+        delete button.dataset.copied;
+        label.textContent = "Copy page";
+        status.textContent = "";
+        status.classList.remove("sr-only");
+      };
 
       button.addEventListener("click", async () => {
         if (button.getAttribute("aria-disabled") === "true") return;
         button.setAttribute("aria-disabled", "true");
-        status.textContent = "";
+        window.clearTimeout(resetTimer);
+        reset();
 
         const url = button.dataset.markdown!;
         const markdown = async () => {
@@ -36,7 +55,11 @@ const { slug } = Astro.props;
           } else {
             await navigator.clipboard.writeText(await markdown());
           }
-          status.textContent = "Markdown copied.";
+          button.dataset.copied = "";
+          label.textContent = "Copied";
+          status.classList.add("sr-only");
+          status.textContent = "Page copied.";
+          resetTimer = window.setTimeout(reset, 2000);
         } catch {
           const link = document.createElement("a");
           link.href = url;
@@ -74,6 +97,17 @@ const { slug } = Astro.props;
 
   button:hover {
     border-color: var(--sl-color-text-accent);
+  }
+
+  button:not([hidden]) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  button:not([data-copied]) .check-icon,
+  button[data-copied] .copy-icon {
+    display: none;
   }
 
   @media print {

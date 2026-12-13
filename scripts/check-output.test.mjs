@@ -27,10 +27,12 @@ test("the build includes all required guides", async () => {
     const html = await readFile(new URL(path, dist), "utf8");
     assert.match(html, /<main\b/, path);
     if (slug === "index") {
-      assert.doesNotMatch(html, /<jumby-doc-actions\b|>Copy Markdown<\/button>/, path);
+      assert.doesNotMatch(html, /<jumby-doc-actions\b|>Copy page<\/span>/, path);
     } else {
       assert.ok(html.includes(`data-markdown="/markdown/${slug}.md"`), path);
-      assert.match(html, />Copy Markdown<\/button>/, path);
+      assert.match(html, />Copy page<\/span>\s*<\/button>/, path);
+      assert.match(html, /<svg class="copy-icon"[^>]*aria-hidden="true"/, path);
+      assert.match(html, /<svg class="check-icon"[^>]*aria-hidden="true"/, path);
       assert.match(html, /<div class="doc-title"[^>]*>\s*<h1[^>]*>[^<]+<\/h1>\s*<jumby-doc-actions\b/, path);
     }
     assert.match(html, /<a href="\/" class="site-title" aria-label="Jumby Docs"/, path);
