@@ -15,6 +15,8 @@ export default defineConfig({
         Hero: "./src/components/LandingHero.astro",
         SocialIcons: "./src/components/JumbyLinks.astro",
         SiteTitle: "./src/components/SiteTitle.astro",
+        ThemeProvider: "./src/components/ThemeProvider.astro",
+        ThemeSelect: "./src/components/ThemeSelect.astro",
       },
       sidebar: [
         {

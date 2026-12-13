@@ -32,21 +32,6 @@
   --art-field: #2a1d40;
 }
 
-:root[data-theme="light"] {
-  --sl-color-accent-low: #f0e9ff;
-  --sl-color-accent: var(--jumby-purple-strong);
-  --sl-color-accent-high: #351773;
-  --sl-color-white: #12081f;
-  --sl-color-black: #fff;
-  --sl-color-gray-5: #c9c1da;
-  --sl-color-gray-6: #f0e9ff;
-  --sl-color-gray-2: #302143;
-  --sl-color-gray-3: #514365;
-  --sl-color-bg-nav: #faf7ff;
-  --jumby-border: #d9c9ed;
-  --art-field: #eee8fc;
-}
-
 main h1,
 .sl-markdown-content :is(h2, h3) {
   font-family: var(--jumby-display);

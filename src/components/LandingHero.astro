@@ -1,6 +1,5 @@
 ---
 import Hero from "@astrojs/starlight/components/Hero.astro";
-import ThemeSelect from "@astrojs/starlight/components/ThemeSelect.astro";
 import JumbyLinks from "./JumbyLinks.astro";
 
 const { id, data } = Astro.locals.starlightRoute.entry;
@@ -27,5 +26,5 @@ const { title, tagline, actions } = data.hero ?? {};
 )}
 
 {(!id || id === "index") && (
-  <div class="landing-mobile-nav"><JumbyLinks /><ThemeSelect /></div>
+  <div class="landing-mobile-nav"><JumbyLinks /></div>
 )}

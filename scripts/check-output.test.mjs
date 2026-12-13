@@ -27,6 +27,8 @@ test("the build includes all required guides", async () => {
     assert.match(html, /<a href="\/" class="site-title" aria-label="Jumby Docs"/, path);
     assert.match(html, /<svg\b[^>]*class="wordmark"[^>]*>[\s\S]*?<title>Jumby<\/title>/, path);
     assert.match(html, /<link rel="shortcut icon" href="\/brand\/jumby-mascot-avatar\.png" type="image\/png"/, path);
+    assert.match(html.split("</head>")[0], /<script>\s*document\.documentElement\.dataset\.theme = "dark";\s*<\/script>/, path);
+    assert.doesNotMatch(html, /<starlight-theme-select\b|starlight-theme/, path);
   }
   await readFile(new URL("brand/jumby-mascot-avatar.png", dist));
 });
