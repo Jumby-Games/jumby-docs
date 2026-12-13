@@ -35,7 +35,7 @@ Await initialization before reporting lifecycle. Use the following methods or pa
 | `restart()` | `game.restart` | over → running |
 | `error({ code, message })` | `game.error` with an `error` object | SDK state unchanged; the shell shows its error state. |
 
-Invalid transitions and consecutive duplicate reports (including errors) throw `JumbyError` with code `INVALID_LIFECYCLE`. Call `ready()` once the game can be played, then `start()` when play begins. `restart()` starts the next run directly.
+Invalid transitions and consecutive duplicate run lifecycle reports (including errors) throw `JumbyError` with code `INVALID_LIFECYCLE`. Call `ready()` to hand off from the shell splash to the first usable game screen, then `start()` when play begins. `restart()` starts the next run directly.
 
 Register your engine callbacks with `on(type, listener)`, which returns an unsubscribe function. The SDK does not expose separate `onPause`, `onResume`, or `onAudioMute` methods:
 
@@ -46,6 +46,34 @@ jumby.on("game.audioMute", ({ muted }) => onAudioMute(muted));
 ```
 
 Register before initialization to receive the initial mute state if the shell is already muted. Apply shell controls to the engine without reporting them back. Shell controls do not change the outgoing lifecycle state, and pause/resume listeners also receive local game reports. In shell mode the SDK automatically prevents default Space, Arrow, and wheel scrolling inside the frame. It preserves interactive-field key behavior and Ctrl+wheel zoom.
+
+### Loading screens
+
+After initialization, call `loadingStart()` to start an optional loading cycle, `loadingProgress(progress: number)` to report progress, and `loadingFinished()` to end the cycle. Progress is a finite number from 0 to 1 inclusive, not a percentage. Progress may be reported repeatedly; progress and finish require an active cycle, and you cannot start another until the active cycle ends.
+
+Loading is independent of the run lifecycle. While the default platform splash is visible, valid progress updates move its progress bar forward; finishing fills the bar but does not remove the splash. Only `ready()` hands off to the game. For a platform loader, load the essentials, finish loading, then call `ready()`. Optional assets can load later. The shell also supports a [custom splash mode](/publishing/#splash-theme) that lets your own loader take over early.
+
+For a custom loader, put its initial markup and critical CSS inline in `index.html`; don't wait for a large script, font, or image to show a usable loading screen. After mounting the loader, give the browser a frame to paint it before calling `ready()`. Two nested `requestAnimationFrame` callbacks put the handoff after an intervening frame opportunity:
+
+```ts
+await jumby.initialize({ gameId });
+jumby.loadingStart();
+await new Promise<void>((resolve) => {
+  requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+});
+jumby.ready(); // Reveal the game's loader, not an empty frame.
+// Continue loading and update your own progress UI.
+// Call jumby.loadingFinished() when loading ends.
+// Call jumby.start() when play actually begins.
+```
+
+After the handoff, update and remove your own loader; the platform splash does not return for later loading cycles. Call `ready()` only once per session.
+
+### Mobile play
+
+On mobile, the public game page gives the stage a full-bleed, flexible viewport with compact shell controls rather than a fixed-aspect card. The shell hides the normal pause button; a resume control can still appear if the shell is already paused. Handle pause, resume, and mute events even when the pause button is hidden, including during rewarded ads.
+
+Size the game to the iframe viewport, not the outer browser or a fixed desktop resolution. Include a viewport meta tag (for example, `width=device-width, initial-scale=1, viewport-fit=cover`), and respond to resize and orientation changes. Provide touch or pointer controls without requiring a keyboard, hover, or fullscreen. Keep essential controls away from edges and system gestures: the shell accounts for safe areas around the stage and controls, and your frame can use `env(safe-area-inset-*)` where available plus its own padding for the HUD. Disable scrolling or gestures only on interactive gameplay surfaces that need it; test on a narrow portrait screen and in landscape.
 
 ## Optional features
 
@@ -96,7 +124,14 @@ This helper manages game save data, not real-money purchases, an authoritative e
 - `jumby.ads.showCommercial({ onStart }?): Promise<{ completed: boolean }>` requests a midroll.
 - `jumby.ads.showRewarded({ placement, onStart }?): Promise<{ completed: boolean }>` requests a rewarded ad. Grant the reward only when `completed` is true.
 
-`placement` is an optional string; `onStart` is an optional `() => void` callback. It runs once after the shell confirms the ad began. The shell pauses and resumes the game around a break. It accepts requests only while the game is running, with one active break and a shared 60-second cooldown between attempts. An unavailable ad returns `{ completed: false }`; when no ad provider is present a commercial request can show a Jumby promo without marking it complete. **Never include AdSense or other ad networks in a game build.** The player shell owns the AdSense H5 Games Ads integration.
+`placement` is an optional string (the current house ad does not use it); `onStart` is an optional `() => void` callback invoked once when the shell acknowledges the start. Offer a rewarded ad as a player choice during play or on the game-over screen:
+
+```ts
+const { completed } = await jumby.ads.showRewarded();
+if (completed) grantReward();
+```
+
+The current shell shows a five-second house ad for rewarded requests in the running or game-over phase. It pauses and mutes gameplay as needed, blocks interaction with the game during the overlay, and restores play and audio as appropriate when it closes. The countdown awards completion; skipping, an overlapping ad, or an unavailable feature returns `completed: false`. Grant a reward only for a completed result. The 60-second cooldown applies to **commercial** requests, which require the running phase. A commercial request can show a Jumby promo when no commercial provider is available, without marking it complete. **Never include AdSense or other ad-network code in a game build.**
 
 ### Player identity
 
@@ -109,6 +144,8 @@ This helper manages game save data, not real-money purchases, an authoritative e
 `jumby.share.createUrl(params?: Record<string, string>): Promise<string | null>` creates a public game-page link with the supplied query parameters. `jumby.share.getParam(name: string): Promise<string | null>` reads from the shell page, not the iframe URL. Standalone mode uses the local page URL; an embed without the feature returns null. The shell accepts up to 20 parameters, names of 1–64 letters, digits, underscores, dots, or hyphens, and values up to 256 characters. Treat parameters as untrusted and never put secrets in share URLs.
 
 ### Leaderboards
+
+Leaderboards are headless: the shell does not show a leaderboard sidebar. Fetch scores with `jumby.leaderboards.getTopScores("high_scores")` and render them in your own menu, HUD, or game-over screen. Handle empty results and keep the game playable for guests who cannot submit scores.
 
 | `jumby.leaderboards` method | Result when available | Unavailable |
 | --- | --- | --- |

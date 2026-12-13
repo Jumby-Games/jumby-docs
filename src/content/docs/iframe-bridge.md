@@ -33,7 +33,9 @@ The SDK matches the initialize reply by `requestId` and verifies the returned `g
 
 Game-to-shell events have `{ type }` with one of `game.ready`, `game.start`, `game.pause`, `game.resume`, `game.over`, or `game.restart`. A `game.error` event has `{ type: "game.error", error: { code, message } }`. See [Lifecycle and shell callbacks](/game-sdk/#lifecycle-and-shell-callbacks) for valid outgoing transitions.
 
-Shell controls are `{ type: "game.pause" }`, `{ type: "game.resume" }`, and `{ type: "game.audioMute", muted: boolean }`. The schema also permits `game.error` in this direction. The SDK suppresses repeated pause/resume and unchanged mute states. Apply controls locally without echoing them. For an ad that starts, the shell sends `shell.request.progress`, pauses the game, and resumes it after the break.
+Loading events also travel in `sdk.lifecycle`: `{ type: "game.loadingStart" }`, `{ type: "game.loadingProgress", progress: number }`, and `{ type: "game.loadingFinished" }`. Progress must be finite and in the inclusive interval `[0, 1]`. While awaiting `game.ready`, loading start and progress reset the shell's 15-second stall timer. Only `game.ready` dismisses the splash; finishing the loading cycle does not.
+
+Shell controls are `{ type: "game.pause" }`, `{ type: "game.resume" }`, and `{ type: "game.audioMute", muted: boolean }`. The schema also permits `game.error` in this direction. The SDK suppresses repeated pause/resume and unchanged mute states. Apply controls locally without echoing them. For a rewarded break, the shell sends pause and mute as needed, then `shell.request.progress` with `stage: "started"`. It restores the controls as appropriate before returning the final `shell.response`. A commercial break instead sends progress and pause on start and resume at the end.
 
 ## Capability methods
 
