@@ -27,9 +27,9 @@ test("the build includes all required guides", async () => {
   }
 });
 
-test("the landing page renders the Jumby hero and links to the guide cards", async () => {
+test("the landing page renders the Jumby hero and links to the guides", async () => {
   const html = await readFile(new URL("index.html", dist), "utf8");
-  assert.match(html, /<h1 id="_top">Make something fun\.<\/h1>/);
+  assert.match(html, /<h1 id="_top">Build games for Jumby<\/h1>/);
   assert.match(html, /src="\/brand\/jumby-mascot-island\.webp"/);
   await readFile(new URL("brand/jumby-mascot-island.webp", dist));
   const content = html.split('<div class="sl-markdown-content">')[1];

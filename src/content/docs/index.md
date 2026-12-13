@@ -3,34 +3,35 @@ title: Jumby developer docs
 description: Build, test, and publish browser games on Jumby with the SDK, CLI, and AI agent tools.
 template: splash
 hero:
-  title: Make something fun.
-  tagline: Build, test, and publish browser games with the Jumby SDK, CLI, and tools for coding agents.
+  title: Build games for Jumby
+  tagline: Run your browser game in the Jumby player, connect it to the SDK, and publish it from your terminal.
   actions:
-    - text: Start building
+    - text: Read the quickstart
       link: /quickstart/
-      icon: right-arrow
-    - text: Explore the SDK
+    - text: SDK reference
       link: /game-sdk/
       variant: secondary
 ---
 
-## What are you building?
+## Build and publish
 
-- [Quickstart](/quickstart/) Get from an empty folder to a running browser game.
-- [Game SDK](/game-sdk/) Connect to the player and add saves, ads, or scores.
-- [Cookbook](/cookbook/) Drop in working recipes for common game features.
-- [CLI commands](/cli/) Scaffold, test, and validate from your terminal.
-- [Publishing](/publishing/) Set up your game in Studio and ship your build.
-- [Agent tools](/mcp/) Give your coding agent the tools to build with Jumby.
+- [Quickstart](/quickstart/) Scaffold a TypeScript game and open it in the local player shell.
+- [CLI commands](/cli/) Run, build, and validate your project from the terminal.
+- [Publishing](/publishing/) Set your cover art in Studio and release a build with `jumby publish`.
 
-Also see the [iframe bridge protocol](/iframe-bridge/), [Agent Skills](/agent-skills/), and [Troubleshooting](/troubleshooting/).
+## Integrate with the player
 
-Every published game integrates `@jumby/game-sdk` and runs in a sandboxed browser iframe. In v1, publish with `jumby publish`.
+- [Game SDK](/game-sdk/) Report lifecycle events and add saves, rewarded ads, and scores.
+- [Cookbook](/cookbook/) Copy a rewarded continue, custom loader, leaderboard, or daily streak.
+- [Iframe bridge](/iframe-bridge/) Inspect the handshake and messages between the game and player.
+- [Troubleshooting](/troubleshooting/) Fix silent audio, iframe overflow, missing saves, and stalled loading.
+
+## Work with a coding agent
+
+Use the [MCP tools](/mcp/) to look up SDK documentation and inspect build status, or install [Agent Skills](/agent-skills/) for reusable development workflows.
 
 ## Project repositories
 
 The public developer tools live in five [Jumby-Games](https://github.com/Jumby-Games) repositories: [jumby-sdk](https://github.com/Jumby-Games/jumby-sdk) (SDK and protocol package), [jumby-cli](https://github.com/Jumby-Games/jumby-cli), [jumby-docs](https://github.com/Jumby-Games/jumby-docs), [jumby-skills](https://github.com/Jumby-Games/jumby-skills), and [jumby-templates](https://github.com/Jumby-Games/jumby-templates). The player, Studio, API, and hosted MCP server live in the private `jumby-core` repository.
 
-Play on [Jumby](https://jumby-web.spryntworks-support.workers.dev) or manage your games in [Studio](https://jumby-web.spryntworks-support.workers.dev/studio).
-
-For machine-readable copies of these docs, see the [Markdown index](/llms.txt) or [all guides in one file](/llms-full.txt).
+Read the [Markdown index](/llms.txt) or [download all guides as text](/llms-full.txt).

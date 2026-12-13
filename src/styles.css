@@ -29,13 +29,7 @@
   --sl-color-white: #e9e7ff;
   --sl-color-gray-2: #d6cde6;
   --sl-color-gray-3: #b9aacd;
-  --hero-bg: #201033;
-  --hero-glow: #4a2584;
-  --card-surface: #211431;
-  --card-purple: #b3a0ff;
-  --card-lime: #d8ff43;
-  --card-sky: #7ccfff;
-  --card-coral: #ff9b86;
+  --art-field: #2a1d40;
 }
 
 :root[data-theme="light"] {
@@ -50,13 +44,7 @@
   --sl-color-gray-3: #514365;
   --sl-color-bg-nav: #faf7ff;
   --jumby-border: #d9c9ed;
-  --hero-bg: #f5edff;
-  --hero-glow: #d8c6ff;
-  --card-surface: #fbf8ff;
-  --card-purple: #5734ba;
-  --card-lime: #486300;
-  --card-sky: #005d8c;
-  --card-coral: #a83823;
+  --art-field: #eee8fc;
 }
 
 .site-title,
@@ -88,8 +76,9 @@ main h1 {
   line-height: 1.65;
 }
 
-.sl-markdown-content pre {
-  border-radius: 0.75rem;
+.sl-markdown-content :is(p, li) {
+  max-width: 56ch;
+  text-wrap: pretty;
 }
 
 main:has(.landing-hero) {
@@ -98,73 +87,51 @@ main:has(.landing-hero) {
 
 .landing-hero {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
   align-items: center;
-  gap: 1rem;
-  isolation: isolate;
-  overflow: hidden;
-  padding: clamp(1.5rem, 4.8vw, 4.5rem);
-  border: 1px solid var(--jumby-border);
-  border-radius: 1.75rem;
-  background: radial-gradient(ellipse at 85% 37%, var(--hero-glow), transparent 67%), var(--hero-bg);
-}
-
-.landing-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.35rem 0.75rem;
-  border: 1px solid var(--jumby-border);
-  border-radius: 999px;
-  color: var(--sl-color-white);
-  font-weight: 700;
-  font-size: 0.875rem;
-}
-
-.landing-label span {
-  width: 0.55rem;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--card-lime);
+  gap: clamp(1.5rem, 5vw, 5rem);
+  padding-block: 1rem 2.5rem;
+  border-bottom: 1px solid var(--jumby-border);
 }
 
 .landing-hero h1 {
-  margin-block: 1.15rem 0.8rem;
-  font-size: clamp(2.65rem, 6.3vw, 5rem);
-  line-height: 0.99;
+  max-width: 13ch;
+  font-size: clamp(2.75rem, 6vw, 5.25rem);
+  line-height: 1.02;
+  text-wrap: initial;
 }
 
 .landing-tagline {
-  max-width: 33ch;
-  font-size: clamp(1.05rem, 2vw, 1.3rem);
-  line-height: 1.5;
+  max-width: 43ch;
+  margin-top: 0.85rem;
+  font-size: clamp(1.075rem, 2vw, 1.25rem);
+  line-height: 1.55;
+  text-wrap: pretty;
 }
 
 .landing-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.65rem;
-  margin-top: 1.6rem;
+  gap: 0.5rem 1.25rem;
+  margin-top: 1.5rem;
 }
 
 .landing-cta {
   display: inline-flex;
   align-items: center;
-  gap: 0.65rem;
-  min-height: 2.85rem;
-  padding: 0.55rem 1rem;
-  border: 1px solid var(--jumby-border);
-  border-radius: 999px;
-  background: var(--card-surface);
-  color: var(--sl-color-white);
-  text-decoration: none;
-  font-weight: 800;
+  min-height: 2.75rem;
+  color: var(--sl-color-text-accent);
+  text-underline-offset: 0.2em;
+  font-weight: 700;
 }
 
 .landing-cta.primary {
   background: var(--jumby-lime);
-  border-color: #7b961b;
+  border: 1px solid #7b961b;
+  border-radius: 0.35rem;
+  padding: 0.5rem 0.9rem;
   color: #12081f;
+  text-decoration: none;
 }
 
 .landing-cta:hover {
@@ -172,88 +139,43 @@ main:has(.landing-hero) {
 }
 
 .landing-art {
-  position: relative;
+  background: var(--art-field);
+  border-radius: 50% 50% 0 0;
 }
 
 .landing-art img {
   display: block;
   width: 100%;
   height: auto;
-  filter: drop-shadow(0 1rem 1.25rem rgb(18 8 31 / 30%));
 }
-
-.spark {
-  position: absolute;
-  z-index: 1;
-  color: var(--card-lime);
-  font-size: clamp(1.7rem, 4vw, 3rem);
-  line-height: 1;
-}
-
-.spark-top { inset: 9% auto auto 10%; }
-.spark-bottom { inset: auto 8% 14% auto; color: var(--card-purple); }
 
 .landing-mobile-nav {
   display: none;
 }
 
-main:has(.landing-hero) .sl-markdown-content {
+.landing-hero ~ .sl-markdown-content {
+  max-width: 53rem;
   margin-top: 2.5rem;
 }
 
-main:has(.landing-hero) .sl-markdown-content > ul:first-of-type {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.8rem;
+.landing-hero ~ .sl-markdown-content > ul {
   list-style: none;
   padding: 0;
+  border-top: 1px solid var(--jumby-border);
 }
 
-main:has(.landing-hero) .sl-markdown-content > ul:first-of-type > li {
-  --card-accent: var(--card-purple);
-  position: relative;
+.landing-hero ~ .sl-markdown-content > ul > li {
+  max-width: none;
   margin: 0;
-  padding: 1.15rem;
-  border: 1px solid var(--jumby-border);
-  border-top: 3px solid var(--card-accent);
-  border-radius: 1rem;
-  background: var(--card-surface);
+  padding-block: 0.65rem;
+  border-bottom: 1px solid var(--jumby-border);
 }
 
-main:has(.landing-hero) .sl-markdown-content > ul:first-of-type > li:nth-child(3n + 2) {
-  --card-accent: var(--card-sky);
-}
-
-main:has(.landing-hero) .sl-markdown-content > ul:first-of-type > li:nth-child(3n) {
-  --card-accent: var(--card-coral);
-}
-
-main:has(.landing-hero) .sl-markdown-content > ul:first-of-type > li:nth-child(4) {
-  --card-accent: var(--card-lime);
-}
-
-main:has(.landing-hero) .sl-markdown-content > ul:first-of-type a {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-bottom: 0.25rem;
-  color: var(--card-accent);
-  font: 800 1.15rem/1.2 var(--jumby-display);
-  text-decoration: none;
-}
-
-main:has(.landing-hero) .sl-markdown-content > ul:first-of-type a::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-}
-
-main:has(.landing-hero) .sl-markdown-content > ul:first-of-type a::after {
-  content: "↗" / "";
-}
-
-main:has(.landing-hero) .sl-markdown-content > ul:first-of-type a:hover {
-  text-decoration: underline;
+.landing-hero ~ .sl-markdown-content > ul a {
+  display: block;
+  width: fit-content;
+  font-weight: 700;
+  text-underline-offset: 0.18em;
 }
 
 @media (max-width: 49.99rem) {
@@ -264,26 +186,23 @@ main:has(.landing-hero) .sl-markdown-content > ul:first-of-type a:hover {
     gap: 0.5rem;
     margin-top: 0.75rem;
   }
-
-  main:has(.landing-hero) .sl-markdown-content > ul:first-of-type {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 @media (max-width: 39rem) {
   .landing-hero {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 1.35rem;
+    position: relative;
+    display: block;
+    padding-block: 0.5rem 1.5rem;
   }
 
-  .landing-hero h1 { max-width: 10ch; }
+  .landing-hero h1 {
+    padding-inline-end: 5.5rem;
+  }
 
   .landing-art {
-    width: min(100%, 15rem);
-    justify-self: center;
-  }
-
-  main:has(.landing-hero) .sl-markdown-content > ul:first-of-type {
-    grid-template-columns: minmax(0, 1fr);
+    position: absolute;
+    inset: 0.5rem 0 auto auto;
+    width: 5rem;
+    margin: 0;
   }
 }
