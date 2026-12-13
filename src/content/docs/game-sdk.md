@@ -62,6 +62,7 @@ Optional bridge methods fail open when not advertised or when unavailable, inclu
 - [Saves & economy](/saves-and-economy/) — versioned storage, currencies, items, and upgrades.
 - [Leaderboards](/leaderboards/) — submit scores and render rankings in your game.
 - [Rewarded ads](/rewarded-ads/) — request shell-owned ads and handle completion.
+- [Multiplayer](/multiplayer/) — join rooms, invite players, and synchronize game state using `jumby.multiplayer` in an SDK build with multiplayer support.
 
 ### Analytics
 

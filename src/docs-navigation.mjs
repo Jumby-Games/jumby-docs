@@ -10,6 +10,7 @@ export const sidebar = [
       "saves-and-economy",
       "leaderboards",
       "rewarded-ads",
+      "multiplayer",
       "cookbook",
       "publishing",
       "troubleshooting",

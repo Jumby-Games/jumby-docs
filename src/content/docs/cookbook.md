@@ -243,3 +243,59 @@ claim.onclick = async () => {
 ```
 
 The active [save scope](/saves-and-economy/#saves) determines where the streak is kept. Do not assume a guest streak follows a player when they sign in.
+
+## Quick match with a bot fallback
+
+Use an SDK build with [multiplayer support](/multiplayer/). After initializing the SDK, call this helper from a **Find match** button. It gives room entry and waiting for an opponent a single five-second budget. If multiplayer is unavailable or fails, it falls back immediately. Supply your game's human-match and bot-match start functions.
+
+```ts
+import jumby, { type MultiplayerRoom } from "@jumby/game-sdk";
+
+function findOpponent(
+  startHumanMatch: (room: MultiplayerRoom) => void,
+  startBotMatch: () => void,
+): void {
+  let room: MultiplayerRoom | null = null;
+  let unsubscribe = () => {};
+  let finished = false;
+  const timer = window.setTimeout(fallback, 5000);
+
+  function finish() {
+    finished = true;
+    window.clearTimeout(timer);
+    unsubscribe();
+  }
+
+  function fallback() {
+    if (finished) return;
+    finish();
+    room?.leave();
+    startBotMatch();
+  }
+
+  function checkPlayers(joined: MultiplayerRoom) {
+    if (finished || joined.players.length < 2) return;
+    finish();
+    startHumanMatch(joined);
+  }
+
+  void jumby.multiplayer.quickMatch({ maxPlayers: 2, mode: "duel" }).then(
+    (joined) => {
+      if (finished) {
+        joined?.leave();
+        return;
+      }
+      if (!joined) {
+        fallback();
+        return;
+      }
+      room = joined;
+      unsubscribe = joined.onPlayersChange(() => checkPlayers(joined));
+      checkPlayers(joined);
+    },
+    fallback,
+  );
+}
+```
+
+Disable the match button while an attempt is in progress. The bot runs in your game, not in the room; call `room.leave()` when a human match ends. `quickMatch()` may return a room with only you in it, so use the player list rather than treating room entry as a completed match.

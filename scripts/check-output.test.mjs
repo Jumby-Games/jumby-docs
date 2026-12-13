@@ -13,6 +13,7 @@ const docs = [
   "saves-and-economy",
   "leaderboards",
   "rewarded-ads",
+  "multiplayer",
   "cookbook",
   "publishing",
   "troubleshooting",

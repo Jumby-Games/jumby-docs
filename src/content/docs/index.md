@@ -25,6 +25,7 @@ hero:
 - [Saves & economy](/saves-and-economy/) Store player progress, currencies, items, and upgrades.
 - [Leaderboards](/leaderboards/) Submit scores and show rankings inside your game.
 - [Rewarded ads](/rewarded-ads/) Offer an optional ad and grant a reward only when it completes.
+- [Multiplayer](/multiplayer/) Match with another player, share an invite, or synchronize room state.
 - [Cookbook](/cookbook/) Copy a rewarded continue, custom loader, leaderboard, or daily streak.
 - [Publishing](/publishing/) Set your cover art in Studio and release a build with `jumby publish`.
 - [Troubleshooting](/troubleshooting/) Fix silent audio, iframe overflow, missing saves, and stalled loading.
