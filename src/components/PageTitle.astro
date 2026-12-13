@@ -1,0 +1,23 @@
+---
+import StarlightTitle from "@astrojs/starlight/components/PageTitle.astro";
+import DocActions from "./DocActions.astro";
+
+const { id } = Astro.locals.starlightRoute.entry;
+---
+
+{id && id !== "index" && id !== "404" ? (
+  <div class="doc-title">
+    <StarlightTitle />
+    <DocActions slug={id} />
+  </div>
+) : <StarlightTitle />}
+
+<style>
+  .doc-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+  }
+</style>

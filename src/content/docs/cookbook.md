@@ -3,7 +3,7 @@ title: Cookbook
 description: Copy-paste recipes for rewarded continues, custom loaders, headless leaderboards, and daily streaks.
 ---
 
-Start with a [Vite TypeScript project](/quickstart/). Try one recipe at a time: replace the contents of `src/main.ts`, and replace `YOUR_GAME_ID` with your [Studio game ID](/publishing/#studio-and-game-metadata). Use an SDK build that includes the [loading methods](/game-sdk/#loading-screens) for the custom loader. Test shell features in the hosted player; standalone mode does not simulate ads or leaderboards.
+Start with a [Vite TypeScript project](/quickstart/). Try one recipe at a time: replace the contents of `src/main.ts`, and replace `YOUR_GAME_ID` with your [Studio game ID](/publishing/#studio-and-game-metadata). Use an SDK build that includes the [loading methods](/loading-and-splash/#loading-screens) for the custom loader. Test shell features in the hosted player; standalone mode does not simulate ads or leaderboards.
 
 ## Rewarded-ad continue
 
@@ -81,11 +81,11 @@ continueButton.onclick = async () => {
 };
 ```
 
-In a real game, stop simulation while the choice is open, apply `game.pause`, `game.resume`, and `game.audioMute` to your engine, and grant the extra life only after `completed: true`. See [SDK ads](/game-sdk/#ads).
+In a real game, stop simulation while the choice is open, apply `game.pause`, `game.resume`, and `game.audioMute` to your engine, and grant the extra life only after `completed: true`. See [SDK ads](/rewarded-ads/#ads-api).
 
 ## Inline custom loader
 
-Merge `"splash": { "mode": "custom", "backgroundColor": "#12081f" }` into the top level of `jumby.config.json` and [sync it when publishing](/publishing/#splash-theme). Replace Vite's `index.html` with this file. The loader needs no fonts, images, or JavaScript to show its first frame.
+Merge `"splash": { "mode": "custom", "backgroundColor": "#12081f" }` into the top level of `jumby.config.json` and [sync it when publishing](/loading-and-splash/#splash-theme). Replace Vite's `index.html` with this file. The loader needs no fonts, images, or JavaScript to show its first frame.
 
 ```html
 <!doctype html>
@@ -146,7 +146,7 @@ try {
 
 ## Headless leaderboard UI
 
-Provision a board named `high_scores` for the game, or replace that ID with an existing board ID. This demo submits one sample score and renders the top ten in the game. Use the same board and [period bucket](/game-sdk/#leaderboards) for submission and display.
+Provision a board named `high_scores` for the game, or replace that ID with an existing board ID. This demo submits one sample score and renders the top ten in the game. Use the same board and [period bucket](/leaderboards/#period-buckets) for submission and display.
 
 ```ts
 import { jumby } from "@jumby/game-sdk";
@@ -242,4 +242,4 @@ claim.onclick = async () => {
 };
 ```
 
-The active [save scope](/game-sdk/#saves) determines where the streak is kept. Do not assume a guest streak follows a player when they sign in.
+The active [save scope](/saves-and-economy/#saves) determines where the streak is kept. Do not assume a guest streak follows a player when they sign in.

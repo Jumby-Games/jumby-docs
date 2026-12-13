@@ -10,9 +10,9 @@ description: Check the project manifest, SDK integration, assets, and runtime be
 - [ ] Use `@jumby/game-sdk` v1 and your platform-assigned game ID (not the slug) in `initialize`. Verify the [protocol v1 handshake](/iframe-bridge/) and ordered lifecycle in a v1 player shell; standalone play and CLI static checks do not validate the bridge.
 - [ ] Check that the build uses supported runtime features and complies with asset and file limits. Run `jumby validate` for actionable diagnostics.
 - [ ] Test in the sandboxed player for supported display and input modes, including shell pause, resume, mute, and frame scroll lock. Do not rely on parent access or include credentials in the browser bundle.
-- [ ] Verify the [loading handoff](/game-sdk/#loading-screens) and test the [full-bleed mobile stage](/game-sdk/#mobile-play) with touch input in portrait and landscape.
-- [ ] If using optional modules, test both guest and signed-in sessions and handle unavailable features. Keep [versioned saves within the gzip limit](/game-sdk/#saves) and do not assume guest data survives sign-in.
-- [ ] Keep AdSense and all other ad networks out of the game build. Use the shell-owned [SDK ads API](/game-sdk/#ads); grant a reward only for `completed: true`.
+- [ ] Verify the [loading handoff](/loading-and-splash/#loading-screens) and test the [full-bleed mobile stage](/game-sdk/#mobile-play) with touch input in portrait and landscape.
+- [ ] If using optional modules, test both guest and signed-in sessions and handle unavailable features. Keep [versioned saves within the gzip limit](/saves-and-economy/#saves) and do not assume guest data survives sign-in.
+- [ ] Keep AdSense and all other ad networks out of the game build. Use the shell-owned [SDK ads API](/rewarded-ads/#ads-api); grant a reward only for `completed: true`.
 
 ## Project configuration
 
@@ -47,29 +47,7 @@ Keep the entry point and output aligned with your production build. To customize
 
 ## Splash theme
 
-The player reads the splash theme from game metadata. With a CLI build that includes [splash configuration support](https://github.com/Jumby-Games/jumby-cli/pull/3), add `splash` at the top level of `jumby.config.json`. The CLI checks it during `jumby validate` and syncs it to game metadata during `jumby publish` (not during a dry run). Omitting `splash` leaves the saved theme unchanged.
-
-Studio manages the game's listing metadata but does not have a splash theme editor. To set the theme without publishing a build, an authenticated creator can send the same `splash` object directly to `PATCH /v1/games/:id` on `api.jumby.gg`, replacing `:id` with the game's ID. Use this shape in the API request body or merge it into your project config:
-
-```json
-{
-  "splash": {
-    "mode": "platform",
-    "backgroundColor": "#171429",
-    "accentColor": "#d4f45e",
-    "showCover": true
-  }
-}
-```
-
-| Field | Behavior |
-| --- | --- |
-| `mode` | `"platform"` (default) shows the title, art or initial, and progress indicator. `"custom"` shows a plain background with a delayed spinner and still shows an error if loading fails. Use [early ready handoff](/game-sdk/#loading-screens) to reveal your game's loader. |
-| `backgroundColor` | Optional six-digit hex color (`#RRGGBB`); defaults to a color derived from the game's slug. |
-| `accentColor` | Optional six-digit hex color for the platform progress bar. |
-| `showCover` | Defaults to `true`. Set to `false` to omit the cover from the platform splash, without removing it from the listing. The custom placeholder does not use cover art. |
-
-All four fields are optional; unknown fields are rejected. To reset the saved theme to the platform defaults, send `"splash": null` in an API request. The CLI config accepts an object, not `null`; update or remove that object before publishing again if you want to keep the reset.
+See [Splash theme](/loading-and-splash/#splash-theme) for the project config and creator API options.
 
 ## Release workflow
 

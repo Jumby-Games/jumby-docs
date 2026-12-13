@@ -28,7 +28,7 @@ jumby.report({ type: "game.ready" });
 jumby.report({ type: "game.start" });
 ```
 
-You can also call `jumby.ready()` and `jumby.start()`. Register your engine's pause, resume, and mute callbacks as shown in the [SDK reference](/game-sdk/#lifecycle-and-shell-callbacks). For larger builds, [report loading progress or hand off early to your own loader](/game-sdk/#loading-screens).
+You can also call `jumby.ready()` and `jumby.start()`. Register your engine's pause, resume, and mute callbacks as shown in the [SDK reference](/game-sdk/#lifecycle-and-shell-callbacks). For larger builds, [report loading progress or hand off early to your own loader](/loading-and-splash/#loading-screens).
 
 ## 2. Run and validate
 
