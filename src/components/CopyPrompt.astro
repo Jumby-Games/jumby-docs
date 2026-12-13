@@ -1,0 +1,49 @@
+<jumby-copy-prompt>
+  <button type="button" hidden>Copy prompt</button>
+  <span role="status"></span>
+  <div class="prompt"><slot /></div>
+</jumby-copy-prompt>
+
+<script>
+  class CopyPrompt extends HTMLElement {
+    connectedCallback() {
+      const button = this.querySelector("button")!;
+      const status = this.querySelector('[role="status"]')!;
+      button.hidden = false;
+      button.addEventListener("click", async () => {
+        try {
+          const code = this.querySelector(".prompt pre")!;
+          const lines = code.querySelectorAll(".ec-line .code");
+          const prompt = lines.length
+            ? Array.from(lines, (line) => line.textContent).join("\n")
+            : code.textContent!;
+          await navigator.clipboard.writeText(prompt.trim());
+          status.textContent = "Prompt copied.";
+        } catch {
+          status.textContent = "Could not copy. Select and copy the text below.";
+        }
+      });
+    }
+  }
+
+  customElements.define("jumby-copy-prompt", CopyPrompt);
+</script>
+
+<style>
+  jumby-copy-prompt { display: block; }
+  button {
+    border: 1px solid var(--jumby-border);
+    border-radius: 0.35rem;
+    padding: 0.4rem 0.9rem;
+    color: var(--sl-color-text);
+    background: transparent;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  button:hover { border-color: var(--sl-color-text-accent); }
+  [role="status"] { margin-inline-start: 0.5rem; }
+  .prompt { margin-top: 0.5rem; }
+  .prompt :global(pre .code) { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .prompt :global(.copy) { display: none; }
+</style>

@@ -10,7 +10,7 @@ const { title, tagline, actions } = data.hero ?? {};
   <section class="landing-hero" aria-labelledby="_top">
     <div class="landing-copy">
       <h1 id="_top">{title}</h1>
-      <p class="landing-tagline">{tagline}</p>
+      {tagline && <p class="landing-tagline">{tagline}</p>}
       <div class="landing-actions">
         {actions?.map(({ link, text, variant }) => (
           <a class:list={["landing-cta", variant]} href={link}>

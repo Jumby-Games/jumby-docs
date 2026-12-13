@@ -1,4 +1,5 @@
 import starlight from "@astrojs/starlight";
+import mdx from "@astrojs/mdx";
 import { defineConfig } from "astro/config";
 import { sidebar } from "./src/docs-navigation.mjs";
 
@@ -21,5 +22,6 @@ export default defineConfig({
       },
       sidebar,
     }),
+    mdx(),
   ],
 });
