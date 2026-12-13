@@ -25,10 +25,9 @@ test("the build includes all required guides", async () => {
     assert.ok(html.includes(`data-markdown="/markdown/${slug}.md"`), path);
     assert.match(html, />Copy Markdown<\/button>/, path);
     assert.match(html, /<a href="\/" class="site-title" aria-label="Jumby Docs"/, path);
-    assert.match(html, /<img src="\/brand\/jumby-logo\.svg"/, path);
+    assert.match(html, /<svg\b[^>]*class="wordmark"[^>]*>[\s\S]*?<title>Jumby<\/title>/, path);
     assert.match(html, /<link rel="shortcut icon" href="\/brand\/jumby-mascot-avatar\.png" type="image\/png"/, path);
   }
-  await readFile(new URL("brand/jumby-logo.svg", dist));
   await readFile(new URL("brand/jumby-mascot-avatar.png", dist));
 });
 
