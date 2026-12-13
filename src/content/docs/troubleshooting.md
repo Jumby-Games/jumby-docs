@@ -41,7 +41,7 @@ body { overflow: hidden; }
 
 Guest and standalone saves use a local fallback when the shell does not provide save capabilities. If the sandbox blocks browser storage, the fallback may be in memory and vanish on reload. Signed-in sessions with save capabilities use the shell's game- and player-scoped backend storage; signing in does not automatically transfer a guest save.
 
-Check that the game ID is correct and consistent across builds, that initialization has completed, and that you use the same key and [save schema version](/game-sdk/#saves). Test sign-in, reload, and a second device separately. Catch save errors instead of treating a failed read as an empty save.
+Check that the game ID is correct and consistent across builds, that initialization has completed, and that you use the same key and [save schema version](/saves-and-economy/#saves). Test sign-in, reload, and a second device separately. Catch save errors instead of treating a failed read as an empty save.
 
 ## The splash stalls or never disappears
 

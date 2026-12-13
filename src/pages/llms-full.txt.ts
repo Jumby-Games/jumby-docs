@@ -1,10 +1,11 @@
 import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
+import { compareDocs } from "../docs-navigation.mjs";
 
 export const GET: APIRoute = async ({ site }) => {
   const docs = await getCollection("docs");
   const sections = docs
-    .sort((a, b) => (a.id === "index" ? -1 : b.id === "index" ? 1 : a.id.localeCompare(b.id)))
+    .sort(compareDocs)
     .map(({ id, data, body }) => {
       const url = new URL(id === "index" ? "/" : `/${id}/`, site);
       return [`# ${data.title}`, `Source: ${url}`, body?.trim()].join("\n\n");
