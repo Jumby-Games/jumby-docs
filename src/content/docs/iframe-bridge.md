@@ -59,3 +59,42 @@ Capabilities are method strings. These are wire-level parameters and successful 
 | `leaderboards.getPlayerRank` | `{ leaderboardId, periodKey?: string }` | `LeaderboardEntry` or `null` |
 
 The current shell reserves the four save methods, score submission, and player rank for signed-in sessions. An advertised method is not a promise that an ad or backend operation will succeed. Economy and analytics helpers compose existing methods; they have no extra wire message types.
+
+## Multiplayer bridge requests
+
+The [Multiplayer preview](/multiplayer/) uses the v1 `sdk.request` and `shell.response` envelopes for room entry and discovery. The shell advertises these four capabilities to both guests and signed-in players. `MultiplayerState` is `Record<string, JsonValue>`.
+
+| Method | SDK-emitted `params` | Successful `result` |
+| --- | --- | --- |
+| `multiplayer.createRoom` | `{ maxPlayers?: number, isPublic?: boolean, metadata?: MultiplayerState }` | Room ticket |
+| `multiplayer.joinRoom` | `{ codeOrRoomId: string }` | Room ticket |
+| `multiplayer.quickMatch` | `{ maxPlayers?: number, metadata?: MultiplayerState }` | Room ticket |
+| `multiplayer.listRooms` | `null` | `{ rooms: RoomListing[] }` |
+
+A room ticket is `{ roomId, code, wsUrl, token, shareUrl, playerId }`, all strings. The hosted code is six characters and the hosted room ID is 64 hex characters. The SDK encodes `quickMatch`'s `mode` option as `metadata.mode`. The shell's preview validator also permits top-level `mode` and null create/quick-match params, but the SDK does not send those forms.
+
+`RoomListing` is `{ id: string, code: string, playerCount: number, maxPlayers: number, metadata: MultiplayerState }`. Here `id` is the room ID, and `metadata` is always an object (`{}` when unset).
+
+## Multiplayer WebSocket frames
+
+After room entry, the SDK opens the ticket's `wsUrl` with `token` in the query string and waits for `welcome`. Share only `shareUrl`, never the ticket token. Room traffic consists of JSON text frames on the socket, not iframe bridge envelopes.
+
+| Client `type` | Additional fields |
+| --- | --- |
+| `send` | `event: string, payload: JsonValue, targetId?: string` |
+| `set_state` | `patch: MultiplayerState` |
+| `set_player_state` | `patch: MultiplayerState` |
+| `lock` | None |
+| `ping` | None |
+
+| Server `type` | Additional fields |
+| --- | --- |
+| `welcome` | `roomId: string, code: string, selfId: string, hostId: string, players: MultiplayerPlayer[], state: MultiplayerState` |
+| `message` | `event: string, payload: JsonValue, fromId: string` |
+| `state_changed` | `state: MultiplayerState, patch: MultiplayerState` |
+| `players_changed` | `players: MultiplayerPlayer[]` |
+| `host_changed` | `hostId: string` |
+| `error` | `code: string, message: string` |
+| `pong` | None |
+
+`MultiplayerPlayer` is `{ id: string, displayName: string, avatarUrl: string | null, isHost: boolean, state: MultiplayerState }`. A shared-state write broadcasts `state_changed`; a player-state write broadcasts `players_changed`. The SDK handles heartbeat pings and reconnect attempts.

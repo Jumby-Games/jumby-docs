@@ -13,6 +13,7 @@ const docs = [
   "saves-and-economy",
   "leaderboards",
   "rewarded-ads",
+  "multiplayer",
   "cookbook",
   "publishing",
   "troubleshooting",
@@ -26,6 +27,7 @@ test("the build includes all required guides", async () => {
     const path = slug === "index" ? "index.html" : `${slug}/index.html`;
     const html = await readFile(new URL(path, dist), "utf8");
     assert.match(html, /<main\b/, path);
+    assert.doesNotMatch(html, /href="https:\/\/github\.com\/Jumby-Games\/jumby-core\b/i, path);
     if (slug === "index") {
       assert.doesNotMatch(html, /<jumby-doc-actions\b|>Copy page<\/span>/, path);
     } else {
