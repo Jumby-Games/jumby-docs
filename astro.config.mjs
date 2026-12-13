@@ -10,13 +10,14 @@ export default defineConfig({
       description: "Build and publish browser games on Jumby.",
       favicon: "/favicon.svg",
       customCss: ["./src/styles.css"],
-      social: [
-        { icon: "github", label: "GitHub", href: "https://github.com/Jumby-Games" },
-      ],
+      components: {
+        Banner: "./src/components/DocActions.astro",
+        SocialIcons: "./src/components/JumbyLinks.astro",
+      },
       sidebar: [
         {
           label: "Getting started",
-          items: ["quickstart", "publishing"],
+          items: ["quickstart", "cookbook", "troubleshooting", "publishing"],
         },
         {
           label: "Reference",

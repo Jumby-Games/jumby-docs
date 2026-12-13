@@ -1,11 +1,32 @@
 :root {
-  --sl-color-accent-low: #251848;
-  --sl-color-accent: #a78bfa;
-  --sl-color-accent-high: #e7dcff;
+  --jumby-purple: #7160ff;
+  --jumby-purple-strong: #5a48f0;
+  --jumby-lime: #d8ff43;
+  --sl-color-accent-low: #2a1d40;
+  --sl-color-accent: var(--jumby-purple);
+  --sl-color-accent-high: var(--jumby-lime);
+  --sl-color-black: #12081f;
+  --sl-color-gray-6: #1c122c;
+  --sl-color-gray-5: #2a1d40;
+  --sl-color-white: #e9e7ff;
 }
 
 :root[data-theme="light"] {
   --sl-color-accent-low: #f0e9ff;
-  --sl-color-accent: #5b32ae;
+  --sl-color-accent: var(--jumby-purple-strong);
   --sl-color-accent-high: #351773;
+  --sl-color-white: #12081f;
+  --sl-color-black: #fff;
+  --sl-color-gray-5: #c9c1da;
+  --sl-color-gray-6: #f0e9ff;
+}
+
+.hero a.primary {
+  background: var(--jumby-lime);
+  border-color: var(--jumby-lime);
+  color: #12081f;
+}
+
+.hero a.primary:hover {
+  background: #e8ff91;
 }
