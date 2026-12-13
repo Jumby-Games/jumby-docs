@@ -16,7 +16,7 @@ The CLI requires Node.js 20 or later. The install command applies when the packa
 | `jumby whoami` | Check which account the CLI is using. |
 | `jumby init my-game` | Create a game project with the SDK and Jumby configuration. |
 | `jumby init` | Add Jumby configuration and the SDK to an existing project without touching its game code. |
-| `jumby dev --no-shell` | Start the game dev server. Open its URL directly for v1 SDK standalone mode. |
+| `jumby dev` | Start the game dev server and v1 shell emulator. Use `--no-shell` for standalone mode. |
 | `jumby validate` | Inspect SDK wiring, project configuration, entry point, assets, output, and file limits. It does not exercise the v1 handshake. |
 | `jumby build` | Produce the configured production browser build. |
 | `jumby publish` | Validate, build, and upload a release as an authenticated creator. This is the only publishing entry point in v1. |
@@ -25,13 +25,13 @@ The CLI requires Node.js 20 or later. The install command applies when the packa
 
 - The default scaffold is minimal Vite and TypeScript, with no rendering engine selected.
 - For non-interactive use, `jumby init` supports `--yes` and `--name`.
-- `--template` accepts `minimal`, `react`, `phaser`, and `pixi`. Use `--skip-install` to update the dependency and generated config to SDK v1 before installing. Replace generated `jumby.lifecycle.*` calls with the [v1 lifecycle API](/game-sdk/#lifecycle-and-shell-callbacks).
+- `--template` accepts `minimal`, `react`, `phaser`, and `pixi`. The default scaffold uses the v1 SDK singleton, lifecycle methods, and shell event handlers.
 
 ## Test and validate v1
 
-- Plain `jumby dev` also starts a legacy local shell. Use `--no-shell` for v1 standalone development and a v1-compatible player shell for embedded testing.
+- The local emulator supports the v1 handshake, lifecycle, pause/resume/mute, and simulated feature responses. Verify the hosted player's [loading](/game-sdk/#loading-screens), [ad](/game-sdk/#ads), and [mobile](/game-sdk/#mobile-play) behavior separately.
 - Run `jumby build` before `jumby validate` when checking production output. Use `jumby validate --skip-build-check` for an early source/config check, `--strict` to treat warnings as errors, or `--json` for a structured report.
-- The current validator may warn about missing lifecycle when a game only uses v1 shorthand calls such as `jumby.ready()`. Its source scan recognizes explicit event names such as `game.ready` in `jumby.report({ type: "game.ready" })`; do not use obsolete `jumby.lifecycle` calls to satisfy the scan.
+- The source scan recognizes v1 calls such as `jumby.ready()` and the namespaced shell events. A passing scan does not exercise the bridge.
 - Use `jumby publish --dry-run` to build, validate, and package without uploading.
 
 See the [Quickstart](/quickstart/) for the end-to-end sequence and the [publishing requirements](/publishing/) for the checks to run before shipping.
