@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { test } from "node:test";
+import { exportMarkdown } from "../src/export-markdown.mjs";
 
 const source = new URL("../src/content/docs/", import.meta.url);
 const dist = new URL("../dist/", import.meta.url);
@@ -9,14 +10,13 @@ const docs = [
   "quickstart",
   "agent-skills",
   "mcp",
+  "player-integration",
   "loading-and-splash",
   "saves-and-economy",
   "leaderboards",
   "rewarded-ads",
   "multiplayer",
-  "cookbook",
   "publishing",
-  "troubleshooting",
   "game-sdk",
   "iframe-bridge",
   "cli",
@@ -59,24 +59,24 @@ test("the landing page renders the Jumby hero and links to the guides", async ()
 
 test("llms-full.txt concatenates every guide without YAML front matter", async () => {
   const sections = [];
-  const files = (await readdir(source)).filter((file) => file.endsWith(".md"));
-  const ordered = docs.map((slug) => `${slug}.md`);
+  const files = (await readdir(source)).filter((file) => /\.mdx?$/.test(file));
+  const ordered = docs.map((slug) => files.find((file) => file.replace(/\.mdx?$/, "") === slug));
   assert.deepEqual(files.sort(), [...ordered].sort());
 
   for (const file of ordered) {
     const original = await readFile(new URL(file, source), "utf8");
     const [, title, body] = original.match(/^---\ntitle: ([^\n]+)\n[\s\S]*?\n---\n([\s\S]*)$/) ?? [];
     assert.ok(title && body, file);
-    const slug = file.slice(0, -3);
+    const slug = file.replace(/\.mdx?$/, "");
     const route = slug === "index" ? "/" : `/${slug}/`;
-    sections.push(`# ${title}\n\nSource: https://docs.jumby.gg${route}\n\n${body.trim()}`);
+    sections.push(`# ${title}\n\nSource: https://docs.jumby.gg${route}\n\n${exportMarkdown(body).trim()}`);
   }
 
   const full = await readFile(new URL("llms-full.txt", dist), "utf8");
   assert.equal(full, sections.join("\n\n---\n\n") + "\n");
 });
 
-test("llms.txt indexes verbatim Markdown exports for every guide", async () => {
+test("llms.txt indexes clean Markdown exports for every guide", async () => {
   const index = await readFile(new URL("llms.txt", dist), "utf8");
   assert.deepEqual(
     [...index.matchAll(/\(https:\/\/docs\.jumby\.gg\/markdown\/([^/]+)\.md\)/g)].map((match) => match[1]),
@@ -84,11 +84,44 @@ test("llms.txt indexes verbatim Markdown exports for every guide", async () => {
   );
 
   for (const file of await readdir(source)) {
-    if (!file.endsWith(".md")) continue;
+    if (!/\.mdx?$/.test(file)) continue;
 
-    assert.ok(index.includes(`(https://docs.jumby.gg/markdown/${file})`), file);
+    const name = file.replace(/\.mdx$/, ".md");
+    assert.ok(index.includes(`(https://docs.jumby.gg/markdown/${name})`), file);
     const original = await readFile(new URL(file, source), "utf8");
-    const exported = await readFile(new URL(`markdown/${file}`, dist), "utf8");
-    assert.equal(exported, original, file);
+    const exported = await readFile(new URL(`markdown/${name}`, dist), "utf8");
+    assert.equal(exported, exportMarkdown(original), file);
+  }
+});
+
+test("docs lead with a snippet and end with one next step", async () => {
+  for (const slug of docs) {
+    const markdown = await readFile(new URL(`markdown/${slug}.md`, dist), "utf8");
+    const body = markdown.replace(/^---\n[\s\S]*?\n---\n\s*/, "");
+    const first = body.match(/^(?:\*\*Vanilla JS\*\*\s+)?```[^\n]*\n([\s\S]*?)\n```/);
+    assert.ok(first, slug);
+    assert.ok(first[1].split("\n").length <= 10, slug);
+    assert.equal([...body.matchAll(/^\*\*Next step:\*\*/gm)].length, 1, slug);
+    assert.match(body.trimEnd(), /\*\*Next step:\*\* \[[^\]]+\]\(\/[^)]+\)\.$/, slug);
+    assert.doesNotMatch(body, /github\.com\/Jumby-Games\/jumby-core|<\/?(?:Tabs|TabItem|CopyPrompt)\b/i, slug);
+    const prose = body.replace(/^```[^\n]*\n[\s\S]*?^```/gm, "");
+    for (const paragraph of prose.split(/\n\s*\n/)) {
+      const line = paragraph.trim();
+      if (!line || /^(?:[#|*-]|\d+\.)/.test(line)) continue;
+      const words = line.replace(/`[^`]+`|\[[^\]]+\]\([^)]+\)/g, "term");
+      assert.ok((words.match(/[.!?](?=\s+[A-Z]|$)/g) ?? []).length <= 2, slug + ": " + line);
+    }
+  }
+});
+
+test("Quickstart has a copyable prompt and the three stack tabs export as labeled code", async () => {
+  const quickstart = await readFile(new URL("quickstart/index.html", dist), "utf8");
+  assert.match(quickstart, /<jumby-copy-prompt\b[\s\S]+?Copy prompt[\s\S]+?Build a small browser game/);
+  const html = await readFile(new URL("player-integration/index.html", dist), "utf8");
+  const markdown = await readFile(new URL("markdown/player-integration.md", dist), "utf8");
+  for (const label of ["Vanilla JS", "Phaser", "Three.js"]) {
+    assert.ok(html.includes(`>${label}</a>`), label);
+    const afterLabel = markdown.split(`**${label}**`)[1];
+    assert.ok(afterLabel?.trimStart().startsWith("```js"), label);
   }
 });

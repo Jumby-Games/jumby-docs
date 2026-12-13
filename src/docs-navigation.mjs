@@ -6,14 +6,13 @@ export const sidebar = [
   {
     label: "Guides",
     items: [
+      "player-integration",
       "loading-and-splash",
       "saves-and-economy",
       "leaderboards",
       "rewarded-ads",
       "multiplayer",
-      "cookbook",
       "publishing",
-      "troubleshooting",
     ],
   },
   {

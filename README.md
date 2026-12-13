@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Edit the plain Markdown files in [`src/content/docs/`](src/content/docs/). Use YAML front matter for page titles and descriptions, and keep guide content in Markdown rather than MDX so the hosted MCP `get_sdk_documentation` tool can read the source directly. **Copy page** copies the verbatim source at `/markdown/<filename>.md`. Find individual pages in `/llms.txt` or read all guides in `/llms-full.txt`.
+Edit the docs in [`src/content/docs/`](src/content/docs/) and use YAML front matter for titles and descriptions. Use Markdown by default; the prompt and stack tabs use MDX and export as plain Markdown with labeled code blocks. **Copy page** copies `/markdown/<filename>.md`. Find individual pages in `/llms.txt` or read all guides in `/llms-full.txt`.
 
 ## Build and verify
 

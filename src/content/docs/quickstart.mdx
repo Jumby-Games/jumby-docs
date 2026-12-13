@@ -1,0 +1,45 @@
+---
+title: Quickstart
+description: Scaffold a Jumby game, test it locally, and publish with the CLI.
+---
+
+import CopyPrompt from "../../components/CopyPrompt.astro";
+
+<CopyPrompt>
+
+```text
+Build a small browser game for Jumby in this workspace.
+Read https://docs.jumby.gg/llms.txt and the Quickstart.
+Scaffold with jumby init, or integrate the existing project.
+Wire SDK initialization, ready/start, pause/resume and mute.
+Run jumby dev, then build and validate; fix any failures.
+Ask me to connect the game in Studio and sign in locally.
+After I confirm, publish with jumby publish.
+Return the live game URL and report any blockers.
+```
+
+</CopyPrompt>
+
+## Scaffold and run
+
+```sh
+npm install -g @jumby/cli
+jumby init my-game
+cd my-game
+jumby dev
+```
+
+Open the printed shell URL. For an existing game, run `jumby init` in its root and [wire your stack](/player-integration/).
+
+## Build and publish
+
+```sh
+jumby build
+jumby validate
+jumby login
+jumby publish
+```
+
+Connect your [Studio game](/publishing/#studio-and-game-metadata) and use its assigned ID before publishing.
+
+**Next step:** [Test in the Jumby player](/player-integration/).

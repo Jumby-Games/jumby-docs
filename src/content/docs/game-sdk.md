@@ -3,10 +3,6 @@ title: Game SDK reference
 description: Initialize @jumby/game-sdk v1, report lifecycle events, and use optional platform features.
 ---
 
-Every published game uses the engine-agnostic `@jumby/game-sdk` core. No optional module is required for publishing.
-
-## Imports and initialization
-
 ```ts
 import jumby from "@jumby/game-sdk";
 // The named export { jumby } is the same singleton as the default export.
@@ -15,15 +11,21 @@ const session = await jumby.initialize({ gameId: "your-game-id" });
 console.log(jumby.mode, session.gameId);
 ```
 
-Import `{ Jumby }` and call `new Jumby()` if you need a separate instance. The package supports ESM and CommonJS. Without a bundler, copy `dist/jumby-sdk.global.js` from the package and load it as a classic script. `window.JumbySDK` is the singleton and also exposes named exports such as `window.JumbySDK.Jumby`. Use one instance per game frame.
+## Imports and initialization
 
-`initialize({ gameId, shellOrigin?, timeoutMs?, save? }): Promise<SessionContext>` requires a nonblank game ID. In production use the platform-assigned ID, not the slug. The default `shellOrigin` is `https://jumby.gg`; override it only with an exact trusted HTTP(S) origin (including any port, no trailing slash). The handshake and ordinary request timeout defaults to 5,000 ms.
-
-A top-level game initializes in `"standalone"` mode with session ID `local:<gameId>` and no shell capabilities. An iframe must complete the [v1 handshake](/iframe-bridge/): failure rejects initialization rather than falling back. You can retry a failed handshake. After success, `mode`, `gameId`, `session`, `capabilities`, and `hasCapability(method)` expose the established context. `dispose()` removes the listener and scroll lock, rejects pending work, and clears the session. Use a new instance after disposal.
+| Topic | Contract |
+| --- | --- |
+| Package | ESM or CommonJS; standalone script: `dist/jumby-sdk.global.js` exposes the singleton as `window.JumbySDK` and the class as `window.JumbySDK.Jumby`. |
+| Instance | Use one per frame; import `{ Jumby }` and call `new Jumby()` for a separate instance. |
+| `initialize({ gameId, shellOrigin?, timeoutMs?, save? }): Promise<SessionContext>` | Nonblank `gameId`; use the assigned ID in production. `shellOrigin` defaults to `https://jumby.gg`: exact trusted HTTP(S) origin with port if needed and no trailing slash. |
+| `timeoutMs` | Defaults to 5,000 ms for the handshake and ordinary requests. |
+| Standalone | A top-level game initializes in `"standalone"` mode with session ID `local:<gameId>` and no shell capabilities. An iframe must complete the [v1 handshake](/iframe-bridge/): failure rejects initialization rather than falling back. |
+| Retry | You can retry a failed handshake. After success, `mode`, `gameId`, `session`, `capabilities`, and `hasCapability(method)` expose the established context. |
+| Disposal | `dispose()` removes the listener and scroll lock, rejects pending work, and clears the session. Use a new instance after disposal. |
 
 ## Lifecycle and shell callbacks
 
-Await initialization before reporting lifecycle. Use the following methods or pass the corresponding event to `report(event)`.
+After initialization, call these methods or pass the corresponding event to `report(event)`.
 
 | Method | Event | Valid transition |
 | --- | --- | --- |
@@ -35,9 +37,11 @@ Await initialization before reporting lifecycle. Use the following methods or pa
 | `restart()` | `game.restart` | over → running |
 | `error({ code, message })` | `game.error` with an `error` object | SDK state unchanged; the shell shows its error state. |
 
-Invalid transitions and consecutive duplicate run lifecycle reports (including errors) throw `JumbyError` with code `INVALID_LIFECYCLE`. Call `ready()` to hand off from the shell splash to the first usable game screen, then `start()` when play begins. `restart()` starts the next run directly.
-
-Register your engine callbacks with `on(type, listener)`, which returns an unsubscribe function. The SDK does not expose separate `onPause`, `onResume`, or `onAudioMute` methods:
+| Topic | Contract |
+| --- | --- |
+| `INVALID_LIFECYCLE` | Invalid transitions and consecutive duplicate run lifecycle reports (including errors) throw `JumbyError` with code `INVALID_LIFECYCLE`. Call `ready()` to hand off from the shell splash to the first usable game screen, then `start()` when play begins. |
+| Restart | `restart()` starts the next run directly. |
+| Listeners | Register your engine callbacks with `on(type, listener)`, which returns an unsubscribe function. The SDK does not expose separate `onPause`, `onResume`, or `onAudioMute` methods: |
 
 ```ts
 jumby.on("game.pause", onPause);
@@ -45,28 +49,40 @@ jumby.on("game.resume", onResume);
 jumby.on("game.audioMute", ({ muted }) => onAudioMute(muted));
 ```
 
-Register before initialization to receive the initial mute state if the shell is already muted. Apply shell controls to the engine without reporting them back. Shell controls do not change the outgoing lifecycle state, and pause/resume listeners also receive local game reports. In shell mode the SDK automatically prevents default Space, Arrow, and wheel scrolling inside the frame. It preserves interactive-field key behavior and Ctrl+wheel zoom.
-
-See [Loading screens & splash](/loading-and-splash/) for progress updates and early handoff to a custom loader.
+| Topic | Contract |
+| --- | --- |
+| Initial mute | Register before initialization to receive the initial mute state if the shell is already muted. Apply shell controls to the engine without reporting them back. |
+| Direction | Shell controls do not change the outgoing lifecycle state, and pause/resume listeners also receive local game reports. In shell mode the SDK automatically prevents default Space, Arrow, and wheel scrolling inside the frame. |
+| Input exceptions | It preserves interactive-field key behavior and Ctrl+wheel zoom. |
 
 ### Mobile play
 
-On mobile, the public game page gives the stage a full-bleed, flexible viewport with compact shell controls rather than a fixed-aspect card. The shell hides the normal pause button; a resume control can still appear if the shell is already paused. Handle pause, resume, and mute events even when the pause button is hidden, including during rewarded ads.
+| Mobile stage | Shell controls |
+| --- | --- |
+| Full-bleed flexible viewport | Pause hidden; Resume can appear while paused. Honor pause, resume, and mute including during ads. |
 
-Size the game to the iframe viewport, not the outer browser or a fixed desktop resolution. Include a viewport meta tag (for example, `width=device-width, initial-scale=1, viewport-fit=cover`), and respond to resize and orientation changes. Provide touch or pointer controls without requiring a keyboard, hover, or fullscreen. Keep essential controls away from edges and system gestures: the shell accounts for safe areas around the stage and controls, and your frame can use `env(safe-area-inset-*)` where available plus its own padding for the HUD. Disable scrolling or gestures only on interactive gameplay surfaces that need it; test on a narrow portrait screen and in landscape.
+## Loading events
+
+| Method | Event | Constraints |
+| --- | --- | --- |
+| `loadingStart(): void` | `game.loadingStart` | After initialization; no active loading cycle. |
+| `loadingProgress(progress: number): void` | `game.loadingProgress` | Active cycle; finite 0–1, repeatable. |
+| `loadingFinished(): void` | `game.loadingFinished` | Active cycle; fills the bar without dismissing the splash. |
+
+`ready()` alone dismisses the splash; call it once. Loading cycles are independent of the run lifecycle and later cycles do not restore the splash.
 
 ## Optional features
 
-Optional bridge methods fail open when not advertised or when unavailable, including timeout and send failures. Invalid inputs, authorization errors, and other service failures can still reject. The low-level `request(method, params, { onStart?, timeoutMs? }?)` follows the [bridge contract](/iframe-bridge/#capability-methods) and rejects if the capability is missing. `use({ create(sdk) { … } })` constructs a custom module against the same instance.
+| Topic | Contract |
+| --- | --- |
+| Unavailable | Optional bridge methods fail open when not advertised or when unavailable, including timeout and send failures. Invalid inputs, authorization errors, and other service failures can still reject. |
+| Raw request | The low-level `request(method, params, { onStart?, timeoutMs? }?)` follows the [bridge contract](/iframe-bridge/#capability-methods) and rejects if the capability is missing. `use({ create(sdk) { … } })` constructs a custom module against the same instance. |
 
-- [Saves & economy](/saves-and-economy/) — versioned storage, currencies, items, and upgrades.
-- [Leaderboards](/leaderboards/) — submit scores and render rankings in your game.
-- [Rewarded ads](/rewarded-ads/) — request shell-owned ads and handle completion.
-- [Multiplayer](/multiplayer/) — join rooms, invite players, and synchronize game state using `jumby.multiplayer` in an SDK build with multiplayer support.
+## Analytics
 
-### Analytics
-
-`jumby.analytics` methods return `Promise<void>` and no-op if `analytics.track` is unavailable. Optional properties are JSON-valued fields. Do not send personal data.
+| Topic | Contract |
+| --- | --- |
+| Analytics | `jumby.analytics` methods return `Promise<void>` and no-op if `analytics.track` is unavailable. Use JSON-valued properties without personal data. |
 
 | Method | Event |
 | --- | --- |
@@ -77,14 +93,148 @@ Optional bridge methods fail open when not advertised or when unavailable, inclu
 | `currencyChange(currency, delta, properties?)` | `currency_change` |
 | `itemUsed(itemId, properties?)` | `item_used` |
 
-`level` is a string or number, `currency` and `itemId` are strings, and `delta` is a number. The helpers set their standard fields even if `properties` includes the same keys.
+| Topic | Contract |
+| --- | --- |
+| Analytics fields | `level` is a string or number, `currency` and `itemId` are strings, and `delta` is a number. The helpers set their standard fields even if `properties` includes the same keys. |
 
-### Player identity
+## Player identity
 
-`jumby.player.login(): Promise<boolean>` opens shell-owned sign-in when needed and supported. It returns false on cancellation or unavailability, and true immediately if the session already has a profile. Successful new sign-in reloads the game so it can initialize with signed-in capabilities. Do not collect credentials inside the game.
+| Topic | Contract |
+| --- | --- |
+| Sign-in | `jumby.player.login(): Promise<boolean>` opens shell-owned sign-in when needed and supported. It returns false on cancellation or unavailability, and true immediately if the session already has a profile. Successful new sign-in reloads the game so it can initialize with signed-in capabilities. Do not collect credentials inside the game. |
+| Profile | `jumby.player.getProfile(): Promise<PlayerProfile \| null>` returns only `{ playerId, displayName, avatarUrl }`, or null for guests. `avatarUrl` may be null. The opaque `playerId` is scoped to the game and is not an account ID, email address, or login token. Do not use it to correlate users across games. |
 
-`jumby.player.getProfile(): Promise<PlayerProfile | null>` returns only `{ playerId, displayName, avatarUrl }`, or null for guests. `avatarUrl` may be null. The opaque `playerId` is scoped to the game and is not an account ID, email address, or login token. Do not use it to correlate users across games.
+## Sharing
 
-### Sharing
+| Topic | Contract |
+| --- | --- |
+| Share link | `jumby.share.createUrl(params?: Record<string, string>): Promise<string \| null>` creates a public game-page link with the supplied query parameters. `jumby.share.getParam(name: string): Promise<string \| null>` reads from the shell page, not the iframe URL. Standalone mode uses the local page URL; an embed without the feature returns null. The shell accepts up to 20 parameters, names of 1–64 letters, digits, underscores, dots, or hyphens, and values up to 256 characters. Treat parameters as untrusted and never put secrets in share URLs. |
 
-`jumby.share.createUrl(params?: Record<string, string>): Promise<string | null>` creates a public game-page link with the supplied query parameters. `jumby.share.getParam(name: string): Promise<string | null>` reads from the shell page, not the iframe URL. Standalone mode uses the local page URL; an embed without the feature returns null. The shell accepts up to 20 parameters, names of 1–64 letters, digits, underscores, dots, or hyphens, and values up to 256 characters. Treat parameters as untrusted and never put secrets in share URLs.
+## Saves and economy
+
+| Method | Returns |
+| --- | --- |
+| `jumby.save.get(key: string)` | `Promise<JsonValue \| undefined>`; missing keys return `undefined`. |
+| `jumby.save.set(key: string, value: JsonValue)` | `Promise<void>` |
+| `jumby.save.delete(key: string)` | `Promise<void>` |
+| `jumby.save.getAll()` | `Promise<Record<string, JsonValue>>` |
+
+| Topic | Contract |
+| --- | --- |
+| Save keys | Saves are explicit; the SDK does not patch localStorage or IndexedDB. Use 1–80 letters, digits, underscores, dots, or hyphens for cloud-save keys. |
+| Migration options | Pass `save: { schemaVersion, migrate }` to `initialize` (version defaults to 1). On `get` and `getAll`, `migrate(value, fromVersion, toVersion)` can return a new JSON value or a promise of one. |
+| Migration timing | The SDK migrates older entries and persists the result before returning. Do not call the save API inside the migration callback. |
+| Save quota | The SDK caps each serialized value at **1 MB (1,000,000 gzip bytes)**. The backend also caps the sum of compressed value sizes at 1 MB per signed-in player and game. |
+| Persistence | Postgres stores entries in `player_game_saves`, keyed by `(user_id, game_id, key)`, with `value` (`jsonb`), `schema_version`, `size_bytes` (gzip bytes), and `updated_at`. |
+| Cloud fallback | Cloud storage requires all four save capabilities. Otherwise, or if the server explicitly reports saves unavailable before any remote operation succeeds, the SDK uses game/player-scoped localStorage. |
+| Memory fallback | It falls back to memory if storage is blocked or full, including in the opaque production iframe for guests. Local data is not automatically uploaded or merged after sign-in. |
+| Remote failures | Once cloud storage is active, failures propagate rather than silently switching stores. |
+
+### Economy
+
+| Topic | Contract |
+| --- | --- |
+| State | `jumby.economy.getState(): Promise<EconomyState>` and `jumby.economy.setState(state): Promise<void>` read and write `{ currencies, items, upgrades }`, each a map of IDs to nonnegative safe integers. Extra JSON fields are preserved. The state lives under the reserved `_jumby_economy` save key. |
+
+- `changeCurrency(currency: string, delta: number): Promise<number>` applies an integer delta and returns the new balance.
+- `purchaseItem({ itemId, currency, price, quantity? }): Promise<boolean>` defaults to quantity 1. It returns `false` for insufficient funds; otherwise it writes the debit and item grant together. The helper emits `currency_change` and, on purchase, `item_purchased` on a best-effort basis.
+
+| Topic | Contract |
+| --- | --- |
+| Scope | This helper manages game save data, not real-money purchases, an authoritative economy, or transactions across tabs or devices. |
+
+## Leaderboards
+
+| `jumby.leaderboards` method | Result when available | Unavailable |
+| --- | --- | --- |
+| `submitScore(leaderboardId, score, periodKey?)` | `true` if accepted; the backend keeps the player's best score. | `false` |
+| `getTopScores(leaderboardId, { periodKey, limit }?)` | Array of `{ rank, score, player }` entries, highest score first. | `[]` |
+| `getPlayerRank(leaderboardId, periodKey?)` | The player's entry, or `null` if unranked. | `null` |
+
+| Topic | Contract |
+| --- | --- |
+| Board access | Top scores are available to guests; submission and player rank require sign-in and the corresponding capabilities. Entries contain the privacy-safe player profile. |
+| Board types | `leaderboardId` and `periodKey` are strings, and `score` and `limit` are numbers. A board ID uses the same character and length rules as a cloud-save key. |
+| Score limits | The default limit is 10 (maximum 100), and scores must be finite with magnitude at most `1e12`. |
+
+## Period buckets
+
+| Topic | Contract |
+| --- | --- |
+| Period defaults | Postgres groups boards by game, board ID, and `period_key`. Omit `periodKey` for `"all"`, or pass `"daily"` or `"weekly"` for the active UTC day or Monday-start week. |
+| Historical buckets | Read a dated bucket with `daily:YYYY-MM-DD` or `weekly:YYYY-MM-DD` (the UTC Monday date). Writes only accept all-time or the current daily/weekly bucket. |
+
+## Ads
+
+- `jumby.ads.isAvailable(kind?: "commercial" | "rewarded"): boolean` checks advertised capabilities, not ad inventory.
+- `jumby.ads.showCommercial({ onStart }?): Promise<{ completed: boolean }>` requests a midroll.
+- `jumby.ads.showRewarded({ placement, onStart }?): Promise<{ completed: boolean }>` requests a rewarded ad. Grant the reward only when `completed` is true.
+
+| Topic | Contract |
+| --- | --- |
+| Options | `placement` is an optional string (the current house ad does not use it); `onStart` is an optional `() => void` callback invoked once when the shell acknowledges the start. |
+| Rewarded availability | The current shell shows a five-second house ad for rewarded requests in the running or game-over phase. It pauses and mutes gameplay as needed, blocks interaction with the game during the overlay, and restores play and audio as appropriate when it closes. |
+| Completed result | The countdown awards completion; skipping, an overlapping ad, or an unavailable feature returns `completed: false`. Grant a reward only for a completed result. |
+| Commercial cooldown | The 60-second cooldown applies to **commercial** requests, which require the running phase. A commercial request can show a Jumby promo when no commercial provider is available, without marking it complete. |
+| Ad networks | **Never include AdSense or other ad-network code in a game build.** |
+
+## Multiplayer
+
+Use a preview SDK build with multiplayer support; hosted play supports guests and signed-in players.
+
+| Method | Return type | Behavior |
+| --- | --- | --- |
+| `createRoom(options?: MultiplayerCreateRoomOptions)` | `Promise<MultiplayerRoom \| null>` | Creates a room. Options: `maxPlayers?: number`, `isPublic?: boolean`, and `metadata?: MultiplayerState`. Defaults to four players and private. |
+| `joinRoom(codeOrRoomId: string)` | `Promise<MultiplayerRoom \| null>` | Joins an existing room by its six-character code or room ID. |
+| `quickMatch(options?: MultiplayerQuickMatchOptions)` | `Promise<MultiplayerRoom \| null>` | Joins an eligible public room or creates one immediately. Options: `maxPlayers?: number`, `mode?: string`, and `metadata?: MultiplayerState`. The hosted matchmaker filters by room size and mode when provided. Use `mode` or `metadata.mode`, not both. |
+| `listRooms()` | `Promise<MultiplayerRoomListing[]>` | Lists public, unlocked rooms with space. Each listing has `{ id, code, playerCount, maxPlayers, metadata }`. Use `id` or `code` to join; `metadata` is an empty object if none was set. |
+
+| Topic | Contract |
+| --- | --- |
+| State type | `MultiplayerState` is `Record<string, JsonValue>`. Missing capabilities and some bridge failures (such as timeouts) return `null` for room entry or `[]` for listings. Invalid input, room errors, and connection failures can reject. |
+
+### Messages and state
+
+| Topic | Contract |
+| --- | --- |
+| Snapshots | The connected room exposes read-only snapshots: `id`, `code`, `shareUrl`, `selfId`, `isHost`, `players`, and `state`. Each player has `{ id, displayName, avatarUrl, isHost, state }`. |
+| Room method | Behavior |
+| --- | --- |
+| `send(event: string, payload: JsonValue): void` | Broadcast an event to the other players; the sender does not receive an echo. |
+| `sendTo(playerId: string, event: string, payload: JsonValue): void` | Send an event to one player by their room player ID. |
+| `setState(patch: MultiplayerState): void` | Shallow-merge a patch into shared room state. |
+| `setPlayerState(patch: MultiplayerState): void` | Shallow-merge a patch into your own player state. |
+| `lock(): void` | The hosted room allows only the host to block new joins. |
+| `leave(): void` | Close this room connection and release SDK listeners. Call it when exiting the lobby or game. |
+
+| Topic | Contract |
+| --- | --- |
+| Callbacks | Room writes return no acknowledgment. Read updated snapshots and subscribe using these listeners; each returns an unsubscribe function: |
+
+- `onMessage((event, payload, fromPlayerId) => …)`
+- `onStateChange((state, patch) => …)` for shared state
+- `onPlayersChange((players) => …)` for membership and per-player state
+- `onHostChange((newHostId, amIHost) => …)`
+- `onDisconnect((reason) => …)`
+
+### Host and reconnect
+
+| Topic | Contract |
+| --- | --- |
+| Host role | Use `room.isHost` for the initial role and `onHostChange` to switch game logic when the host changes. For a host-led game, send inputs to the host and keep enough information in shared state for a replacement to resume. |
+| Authority | Host-only simulation is a game convention: the hosted server accepts shared-state patches from any room member. |
+| Failover | In hosted play, a dropped connection gets a 10-second reconnect grace period before its seat is pruned. When the host is removed, the server promotes a connected player. |
+| Reconnect | Suspend sends during a disconnect and rebuild your UI from room snapshots on reconnect. Local handoff can be tested by having the host call `leave()`. |
+
+### Limits
+
+- **2–16 players** per room; the default is four.
+- **4 KiB (4,096 bytes)** per encoded client frame, including the event name, JSON structure, and any target ID. The usable payload is smaller.
+- **30 frames per second** per hosted connection, with a burst allowance of 60. This includes state updates and heartbeat frames; batch updates and leave headroom.
+- **32 KiB (32,768 bytes)** each for accumulated hosted shared state and each player's state. Patches still have to fit in a single 4 KiB frame.
+
+| Topic | Contract |
+| --- | --- |
+| Invites | Invite URLs carry `?room=<code>`; capacity and locking still apply. Local discovery uses `BroadcastChannel` and does not filter quick match by mode or room size. |
+
+**Next step:** [Inspect the wire protocol](/iframe-bridge/).

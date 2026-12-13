@@ -1,0 +1,52 @@
+---
+export function getStaticPaths() {
+  return [
+    {
+      params: { legacy: "cookbook" },
+      props: {
+        fallback: "/loading-and-splash/",
+        fragments: {
+          "rewarded-ad-continue": "/rewarded-ads/",
+          "inline-custom-loader": "/loading-and-splash/#inline-custom-loader",
+          "headless-leaderboard-ui": "/leaderboards/",
+          "daily-streak-save": "/saves-and-economy/#saves",
+          "quick-match-with-a-bot-fallback": "/multiplayer/#quick-match-with-a-bot-fallback",
+        },
+      },
+    },
+    {
+      params: { legacy: "troubleshooting" },
+      props: {
+        fallback: "/player-integration/",
+        fragments: {
+          "web-audio-does-not-play": "/player-integration/#web-audio-does-not-play",
+          "scrollbars-inside-the-iframe": "/player-integration/#scrollbars-inside-the-iframe",
+          "mobile-touch-and-safe-areas": "/player-integration/#mobile-touch-and-safe-areas",
+          "saves-differ-between-guest-and-signed-in-play": "/saves-and-economy/#guest-saves",
+          "the-splash-stalls-or-never-disappears": "/loading-and-splash/#inline-custom-loader",
+        },
+      },
+    },
+  ];
+}
+
+const { fallback, fragments } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Jumby Docs — Page moved</title>
+    <script is:inline define:vars={{ fallback, fragments }}>
+      location.replace(Object.hasOwn(fragments, location.hash.slice(1))
+        ? fragments[location.hash.slice(1)]
+        : fallback);
+    </script>
+    <noscript><meta http-equiv="refresh" content={`0;url=${fallback}`} /></noscript>
+  </head>
+  <body>
+    <p>This page moved. <a href={fallback}>Open the guide</a>.</p>
+    <ul>{Object.entries(fragments).map(([key, href]) => <li><a href={href}>{key.replaceAll("-", " ")}</a></li>)}</ul>
+  </body>
+</html>

@@ -1,6 +1,7 @@
 import type { APIRoute, GetStaticPaths } from "astro";
+import { exportMarkdown } from "../../export-markdown.mjs";
 
-const sources = import.meta.glob<string>("../../content/docs/*.md", {
+const sources = import.meta.glob<string>("../../content/docs/*.{md,mdx}", {
   eager: true,
   import: "default",
   query: "?raw",
@@ -8,8 +9,8 @@ const sources = import.meta.glob<string>("../../content/docs/*.md", {
 
 export const getStaticPaths: GetStaticPaths = () =>
   Object.entries(sources).map(([path, markdown]) => ({
-    params: { slug: path.split("/").at(-1)!.slice(0, -3) },
-    props: { markdown },
+    params: { slug: path.split("/").at(-1)!.replace(/\.mdx?$/, "") },
+    props: { markdown: exportMarkdown(markdown) },
   }));
 
 export const GET: APIRoute = ({ props }) =>
