@@ -12,6 +12,7 @@ export default defineConfig({
       customCss: ["./src/styles.css"],
       components: {
         Banner: "./src/components/DocActions.astro",
+        Hero: "./src/components/LandingHero.astro",
         SocialIcons: "./src/components/JumbyLinks.astro",
       },
       sidebar: [

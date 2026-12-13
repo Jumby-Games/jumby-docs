@@ -3,25 +3,27 @@ title: Jumby developer docs
 description: Build, test, and publish browser games on Jumby with the SDK, CLI, and AI agent tools.
 template: splash
 hero:
-  tagline: Build a browser game with your preferred engine or coding agent, then publish it to Jumby.
+  title: Make something fun.
+  tagline: Build, test, and publish browser games with the Jumby SDK, CLI, and tools for coding agents.
   actions:
-    - text: Start the quickstart
+    - text: Start building
       link: /quickstart/
       icon: right-arrow
-    - text: Read the SDK reference
+    - text: Explore the SDK
       link: /game-sdk/
       variant: secondary
 ---
 
-## Find what you need
+## What are you building?
 
-| If you're working on… | Start here |
-| --- | --- |
-| Creating a game | [Quickstart](/quickstart/) and [CLI commands](/cli/) |
-| Connecting to the Jumby player | [Game SDK reference](/game-sdk/) and [iframe bridge protocol](/iframe-bridge/) |
-| Adding a feature or fixing a runtime issue | [Cookbook](/cookbook/) and [Troubleshooting](/troubleshooting/) |
-| Working with a coding agent | [MCP tools](/mcp/) and [Agent Skills](/agent-skills/) |
-| Getting a game ready to ship | [Publishing requirements](/publishing/) |
+- [Quickstart](/quickstart/) Get from an empty folder to a running browser game.
+- [Game SDK](/game-sdk/) Connect to the player and add saves, ads, or scores.
+- [Cookbook](/cookbook/) Drop in working recipes for common game features.
+- [CLI commands](/cli/) Scaffold, test, and validate from your terminal.
+- [Publishing](/publishing/) Set up your game in Studio and ship your build.
+- [Agent tools](/mcp/) Give your coding agent the tools to build with Jumby.
+
+Also see the [iframe bridge protocol](/iframe-bridge/), [Agent Skills](/agent-skills/), and [Troubleshooting](/troubleshooting/).
 
 Every published game integrates `@jumby/game-sdk` and runs in a sandboxed browser iframe. In v1, publish with `jumby publish`.
 

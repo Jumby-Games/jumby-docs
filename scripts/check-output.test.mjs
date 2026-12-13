@@ -27,6 +27,17 @@ test("the build includes all required guides", async () => {
   }
 });
 
+test("the landing page renders the Jumby hero and links to the guide cards", async () => {
+  const html = await readFile(new URL("index.html", dist), "utf8");
+  assert.match(html, /<h1 id="_top">Make something fun\.<\/h1>/);
+  assert.match(html, /src="\/brand\/jumby-mascot-island\.webp"/);
+  await readFile(new URL("brand/jumby-mascot-island.webp", dist));
+  const content = html.split('<div class="sl-markdown-content">')[1];
+  for (const slug of ["quickstart", "game-sdk", "cookbook", "cli", "publishing", "mcp"]) {
+    assert.ok(content?.includes(`href="/${slug}/"`), slug);
+  }
+});
+
 test("llms-full.txt concatenates every guide without YAML front matter", async () => {
   const sections = [];
   const files = (await readdir(source)).filter((file) => file.endsWith(".md"));

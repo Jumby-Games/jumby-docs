@@ -1,0 +1,34 @@
+---
+import Hero from "@astrojs/starlight/components/Hero.astro";
+import ThemeSelect from "@astrojs/starlight/components/ThemeSelect.astro";
+import JumbyLinks from "./JumbyLinks.astro";
+
+const { id, data } = Astro.locals.starlightRoute.entry;
+const { title, tagline, actions } = data.hero ?? {};
+---
+
+{id && id !== "index" ? <Hero /> : (
+  <section class="landing-hero" aria-labelledby="_top">
+    <div class="landing-copy">
+      <p class="landing-label"><span aria-hidden="true"></span> Jumby developer docs</p>
+      <h1 id="_top">{title}</h1>
+      <p class="landing-tagline">{tagline}</p>
+      <div class="landing-actions">
+        {actions?.map(({ link, text, variant }) => (
+          <a class:list={["landing-cta", variant]} href={link}>
+            {text}{variant === "primary" && <span aria-hidden="true">→</span>}
+          </a>
+        ))}
+      </div>
+    </div>
+    <div class="landing-art" aria-hidden="true">
+      <span class="spark spark-top">✦</span>
+      <span class="spark spark-bottom">✧</span>
+      <img src="/brand/jumby-mascot-island.webp" width="900" height="900" alt="" fetchpriority="high" />
+    </div>
+  </section>
+)}
+
+{(!id || id === "index") && (
+  <div class="landing-mobile-nav"><JumbyLinks /><ThemeSelect /></div>
+)}
