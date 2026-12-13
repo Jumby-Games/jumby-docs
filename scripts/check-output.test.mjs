@@ -24,6 +24,23 @@ test("the build includes all required guides", async () => {
     assert.match(html, /<main\b/, path);
     assert.ok(html.includes(`data-markdown="/markdown/${slug}.md"`), path);
     assert.match(html, />Copy Markdown<\/button>/, path);
+    assert.match(html, /<a href="\/" class="site-title" aria-label="Jumby Docs"/, path);
+    assert.match(html, /<svg\b[^>]*class="wordmark"[^>]*>[\s\S]*?<title>Jumby<\/title>/, path);
+    assert.match(html, /<link rel="shortcut icon" href="\/brand\/jumby-mascot-avatar\.png" type="image\/png"/, path);
+    assert.match(html.split("</head>")[0], /<script>\s*document\.documentElement\.dataset\.theme = "dark";\s*<\/script>/, path);
+    assert.doesNotMatch(html, /<starlight-theme-select\b|starlight-theme/, path);
+  }
+  await readFile(new URL("brand/jumby-mascot-avatar.png", dist));
+});
+
+test("the landing page renders the Jumby hero and links to the guides", async () => {
+  const html = await readFile(new URL("index.html", dist), "utf8");
+  assert.match(html, /<h1 id="_top">Build games for Jumby<\/h1>/);
+  assert.match(html, /src="\/brand\/jumby-mascot-island\.webp"/);
+  await readFile(new URL("brand/jumby-mascot-island.webp", dist));
+  const content = html.split('<div class="sl-markdown-content">')[1];
+  for (const slug of ["quickstart", "game-sdk", "cookbook", "cli", "publishing", "mcp"]) {
+    assert.ok(content?.includes(`href="/${slug}/"`), slug);
   }
 });
 

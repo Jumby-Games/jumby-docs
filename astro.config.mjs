@@ -8,11 +8,15 @@ export default defineConfig({
     starlight({
       title: "Jumby Docs",
       description: "Build and publish browser games on Jumby.",
-      favicon: "/favicon.svg",
+      favicon: "/brand/jumby-mascot-avatar.png",
       customCss: ["./src/styles.css"],
       components: {
         Banner: "./src/components/DocActions.astro",
+        Hero: "./src/components/LandingHero.astro",
         SocialIcons: "./src/components/JumbyLinks.astro",
+        SiteTitle: "./src/components/SiteTitle.astro",
+        ThemeProvider: "./src/components/ThemeProvider.astro",
+        ThemeSelect: "./src/components/ThemeSelect.astro",
       },
       sidebar: [
         {

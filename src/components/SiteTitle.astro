@@ -1,0 +1,28 @@
+---
+import JumbyLogo from "./jumby-logo.svg";
+
+const { siteTitle, siteTitleHref } = Astro.locals.starlightRoute;
+---
+
+<a href={siteTitleHref} class="site-title" aria-label={siteTitle}>
+  <JumbyLogo class="wordmark" aria-hidden="true" />
+  <span translate="no">Docs</span>
+</a>
+
+<style>
+  .site-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    color: var(--sl-color-gray-2);
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .wordmark {
+    display: block;
+    flex: none;
+    width: auto;
+    height: 2.4rem;
+  }
+</style>
