@@ -1,0 +1,87 @@
+---
+import Banner from "@astrojs/starlight/components/Banner.astro";
+
+const { id } = Astro.locals.starlightRoute.entry;
+const slug = id || "index";
+---
+
+<Banner />
+{id !== "404" && (
+  <jumby-doc-actions data-pagefind-ignore>
+    <button type="button" hidden data-markdown={`/markdown/${slug}.md`}>Copy Markdown</button>
+    <span role="status"></span>
+  </jumby-doc-actions>
+)}
+
+<script>
+  class DocActions extends HTMLElement {
+    connectedCallback() {
+      const button = this.querySelector("button")!;
+      const status = this.querySelector('[role="status"]')!;
+      button.hidden = false;
+
+      button.addEventListener("click", async () => {
+        if (button.getAttribute("aria-disabled") === "true") return;
+        button.setAttribute("aria-disabled", "true");
+        status.textContent = "";
+
+        const url = button.dataset.markdown!;
+        const markdown = async () => {
+          const response = await fetch(url);
+          if (!response.ok) throw new Error("Markdown unavailable");
+          return response.text();
+        };
+
+        try {
+          if (typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
+            await navigator.clipboard.write([
+              new ClipboardItem({
+                "text/plain": markdown().then((body) => new Blob([body], { type: "text/plain" })),
+              }),
+            ]);
+          } else {
+            await navigator.clipboard.writeText(await markdown());
+          }
+          status.textContent = "Markdown copied.";
+        } catch {
+          const link = document.createElement("a");
+          link.href = url;
+          link.textContent = "Open the Markdown instead";
+          status.append("Could not copy. ", link, ".");
+        } finally {
+          button.removeAttribute("aria-disabled");
+        }
+      });
+    }
+  }
+
+  customElements.define("jumby-doc-actions", DocActions);
+</script>
+
+<style>
+  jumby-doc-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    padding: 0.75rem var(--sl-content-pad-x) 0;
+    font-size: var(--sl-text-sm);
+  }
+
+  button {
+    border: 1px solid var(--sl-color-gray-4);
+    border-radius: 0.5rem;
+    background: var(--sl-color-gray-6);
+    color: var(--sl-color-text);
+    padding: 0.375rem 0.75rem;
+    cursor: pointer;
+  }
+
+  button:hover {
+    border-color: var(--sl-color-text-accent);
+  }
+
+  @media print {
+    jumby-doc-actions { display: none; }
+  }
+</style>

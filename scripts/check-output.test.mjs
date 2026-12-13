@@ -13,6 +13,8 @@ const docs = [
   "mcp",
   "agent-skills",
   "publishing",
+  "cookbook",
+  "troubleshooting",
 ];
 
 test("the build includes all required guides", async () => {
@@ -20,7 +22,27 @@ test("the build includes all required guides", async () => {
     const path = slug === "index" ? "index.html" : `${slug}/index.html`;
     const html = await readFile(new URL(path, dist), "utf8");
     assert.match(html, /<main\b/, path);
+    assert.ok(html.includes(`data-markdown="/markdown/${slug}.md"`), path);
+    assert.match(html, />Copy Markdown<\/button>/, path);
   }
+});
+
+test("llms-full.txt concatenates every guide without YAML front matter", async () => {
+  const sections = [];
+  const files = (await readdir(source)).filter((file) => file.endsWith(".md"));
+  const ordered = ["index.md", ...files.filter((file) => file !== "index.md").sort()];
+
+  for (const file of ordered) {
+    const original = await readFile(new URL(file, source), "utf8");
+    const [, title, body] = original.match(/^---\ntitle: ([^\n]+)\n[\s\S]*?\n---\n([\s\S]*)$/) ?? [];
+    assert.ok(title && body, file);
+    const slug = file.slice(0, -3);
+    const route = slug === "index" ? "/" : `/${slug}/`;
+    sections.push(`# ${title}\n\nSource: https://docs.jumby.gg${route}\n\n${body.trim()}`);
+  }
+
+  const full = await readFile(new URL("llms-full.txt", dist), "utf8");
+  assert.equal(full, sections.join("\n\n---\n\n") + "\n");
 });
 
 test("llms.txt indexes verbatim Markdown exports for every guide", async () => {
