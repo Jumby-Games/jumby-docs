@@ -59,6 +59,14 @@ test("the landing page renders the Jumby hero and links to the guides", async ()
   }
 });
 
+test("static text exports declare UTF-8 in the deployed headers", async () => {
+  const headers = await readFile(new URL("_headers", dist), "utf8");
+  const rules = headers.trimEnd().split(/\n\s*\n/);
+  for (const path of ["/llms.txt", "/llms-full.txt"]) {
+    assert.ok(rules.includes(`${path}\n  Content-Type: text/plain; charset=utf-8`), path);
+  }
+});
+
 test("llms-full.txt concatenates every guide without YAML front matter", async () => {
   const sections = [];
   const files = (await readdir(source)).filter((file) => /\.mdx?$/.test(file));
