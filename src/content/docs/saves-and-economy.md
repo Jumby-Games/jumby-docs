@@ -23,7 +23,7 @@ In TypeScript, `await jumby.save.get<number>("best")` returns `number | undefine
 
 ## Economy
 
-Update the inventory UI only if `jumby.economy.purchaseItem({ itemId: "shield", currency: "coins", price: 10 })` returns true.
+Update the inventory UI only if `jumby.economy.purchaseItem({ itemId: "shield", currency: "coins", price: 10 })` returns true. In Jumby Playtest, economy state is reported automatically and currency grants or resets can update your HUD through [Playtest hooks](/game-sdk/#playtest).
 
 ## Guest saves
 

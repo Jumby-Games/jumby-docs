@@ -14,8 +14,8 @@ Start from Orb Dash and replace the gameplay and art. Ship a title screen, core 
 SDK rules: initialize({ gameId, shellOrigin }) first, ready() after the first frame, start() on first play, over() when a run ends, restart() on replay; game.pause must freeze play and audio, game.audioMute must silence it.
 Keep the one-time rewarded Continue, a commercial request every third fresh restart when available, and the shareable score challenge. End the run once and remove Continue if the ad doesn't complete or the player restarts or leaves without continuing. Use conditional SDK features only when the game needs them.
 Use the Jumby MCP tools if connected (create_game for the UUID); otherwise use jumby init and edit the game/ files. Keep jumby-game-id.js so jumby publish can write the assigned UUID; ask me to approve jumby login if needed.
-Test before publishing: play a full run in the jumby dev shell and fix every jumby validate --strict issue, or fix every validate_game error. Keep click as well as drag and keyboard controls.
-Publish, open the live game page, and confirm it gets past the splash and plays.
+Test before publishing: play a full run in the jumby dev Playtest stage and fix every jumby validate --strict issue, or validate with validate_game and share a private draft via playtest_game (read creator notes and errors with get_playtest_feedback) before promoting or publishing. Keep click as well as drag and keyboard controls.
+Publish (or let me click Promote to Live on the playtest link), open the live game page, and confirm it gets past the splash and plays.
 Reply with the play URL, the controls, and anything you could not verify.
 ```
 
@@ -27,8 +27,8 @@ Replace the text in angle brackets with your idea, paste the prompt into your co
 
 1. Picks a publishing route: the [MCP tools](/mcp/) with no installs, or the [CLI](/cli/) for a local project.
 2. Uses the same [Orb Dash reference](/llms.txt) on both routes: plain HTML and JavaScript with the hosted SDK.
-3. Plays a full run in the local shell if using the CLI, and fixes every validation issue before publishing.
-4. Publishes and checks that the live game gets past the splash and plays.
+3. Plays a full run in the `jumby dev` Playtest stage (or shares a private `/playtest/<token>` draft via `playtest_game` and reads `get_playtest_feedback`) and fixes every validation issue before publishing.
+4. Publishes (or lets you click **Promote to Live** on the playtest link) and checks that the live game gets past the splash and plays.
 
 ## Do it yourself with the CLI
 
@@ -40,7 +40,7 @@ cd my-game
 jumby dev
 ```
 
-Start with the [Orb Dash files](/llms.txt) in `game/` and keep the scaffold's `game/jumby-game-id.js`. Open `http://127.0.0.1:4173` to play inside the local player shell and watch the SDK bridge log.
+Start with the [Orb Dash files](/llms.txt) in `game/` and keep the scaffold's `game/jumby-game-id.js`. Open `http://127.0.0.1:4173` to play inside the Jumby Playtest stage and open the Inspector drawer via the health dot when you need the SDK bridge log.
 
 ## Validate and publish
 

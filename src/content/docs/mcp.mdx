@@ -75,6 +75,8 @@ Treat the token like a password: don't paste it into chat, check it into project
 | `validate_game` | `gameId`, `files` | Check inline release files without executing or publishing them. |
 | `get_build_status` | `buildId` | Read a build's status. |
 | `get_publish_status` | `gameId` | Read the active release and latest build. |
+| `playtest_game` | `gameId`, `files` | Upload a private draft preview build (`status: "preview"`) and return a 14-day `/playtest/<token>` link and runtime URL without publishing to the public catalogue. |
+| `get_playtest_feedback` | `gameId`, `playtestId?`, `limit?` | Read playtest sessions, saved creator notes, and runtime errors for an owned game; read-scoped. |
 | `publish_game` | `gameId`, `files` | Validate and publish an inline release for an owned game. Returns the build ID, status, and runtime URL. |
 | `set_game_cover` | `gameId`, `mimeType`, `imageBase64` | Upload a JPEG, PNG, or WebP cover up to 5 MiB decoded. |
 | `rollback_release` | `gameId`, `buildId` | Reactivate a previously published playable build. |
@@ -84,7 +86,13 @@ Treat the token like a password: don't paste it into chat, check it into project
 | `get_leaderboard` | `gameId`, `boardId?`, `period?`, `limit?` | Read top scores for one or all boards; defaults to period `all` and 10 entries per board. |
 | `reset_test_save` | `gameId`, `key?` | Delete your own test save; omit `key` to clear all your slots for that game. |
 
-Telemetry windows accept 1–90 days. Runtime error and leaderboard limits accept 1–100 entries.
+Telemetry windows accept 1–90 days. Runtime error, leaderboard, and playtest feedback limits accept 1–100 entries.
+
+## Playtest drafts before publishing
+
+Call `playtest_game` after `validate_game` to upload a private draft (`status: "preview"`) and share the returned `/playtest/<token>` link without listing the game in the public catalogue. Playtest links expire after 14 days and open a game-first stage with Desktop/Mobile toggles, an adaptive Level Picker, Reset Save, a **Playtest Notes** drawer, and a collapsed **Inspector** drawer (opened via the health dot).
+
+Read saved creator notes and runtime errors with `get_playtest_feedback`, iterate with `playtest_game`, and ship when ready. The game owner can click **Promote to Live** directly on `/playtest/<token>` to publish the preview build with one click, or the client can call `publish_game`.
 
 ## MCP prompts
 
@@ -101,7 +109,7 @@ Open the client's MCP prompt picker, or use `prompts/list` and `prompts/get` in 
 
 1. Call `get_game_requirements` for `sdkBundleUrl` and `shellOrigin`, then use `create_game` if you need a game UUID.
 2. Use the [shared Orb Dash recipe](/llms.txt) with the [hosted SDK](https://jumby-runtime.spryntworks-support.workers.dev/sdk/v1/jumby-sdk.global.js). Put the assigned UUID in `jumby-game-id.js` and use the shell origin returned by `get_game_requirements`.
-3. Pass the same `{ gameId, files }` to `validate_game` and then `publish_game`. No local build or CLI is required.
+3. Pass `{ gameId, files }` to `validate_game`, then call `playtest_game` to share a private `/playtest/<token>` draft and read feedback with `get_playtest_feedback`. When ready, have the owner click **Promote to Live** on the playtest stage or call `publish_game`. No local build or CLI is required.
 
 Each file is `{ path, content, encoding? }`: use release-relative paths, UTF-8 by default, and base64 for binary assets. Include a root `index.html` and keep the payload to 250 files and 5 MiB decoded in total.
 

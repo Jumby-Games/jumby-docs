@@ -68,18 +68,25 @@ Start and restart respond to \`click\`, so a synthetic DOM click on \`#game\` wo
 - Give every action feedback: sound, a flash or shake, a score pop. Keep audio short and generated or bundled locally.
 - Keep the build small (aim for under 5 MiB total) and make no network calls besides the SDK.
 
-## 5. Test and fix
+## 5. Playtest, test, and fix
+
+Playtest drafts before publishing to the public catalogue.
 
 CLI route:
 
-${fence("sh", `jumby dev                 # open http://127.0.0.1:4173 (local player shell)
+${fence("sh", `jumby dev                 # open http://127.0.0.1:4173 (Jumby Playtest stage)
 jumby validate --strict   # must pass with no errors or warnings`)}
 
-In the local shell, play a full run and check the **SDK v1 Bridge Events** log shows \`sdk.initialize\`, \`game.ready\`, \`game.start\`, and \`game.over\`; click **Pause** (the game must freeze), **Resume**, and **Mute** (all sound stops). Fix every \`jumby validate\` issue; codes and fixes are in the [CLI guide](${md("cli")}).
+\`jumby dev\` opens the game-first **Jumby Playtest** stage with a top pill bar (Desktop/Mobile viewport, Mute, Pause, Reset Save), adaptive controls (Level Picker + Play Level + Unlock All, Grant Currency, and Open 2nd Tab when the game uses levels, economy, or multiplayer), a **Playtest notes** box with **Copy Notes**, and a collapsed **Inspector** drawer (opened via the green/red health dot) containing ad toggles, player sign-in, and the SDK v1 bridge event log. Play a full run, confirm the Inspector log shows \`sdk.initialize\`, \`game.ready\`, \`game.start\`, and \`game.over\`, and verify **Pause** (freezes play), **Resume**, and **Mute** (silences all sound). Fix every \`jumby validate\` issue; codes and fixes are in the [CLI guide](${md("cli")}).
 
-Test both ad outcomes in the emulator: skipping a rewarded ad ends the run and removes Continue; completing it preserves the score and clears the danger once per run. Check that the third fresh restart pauses for a commercial request and plays afterward. Copy a challenge link after a fail and open it in the hosted player to confirm the target appears.
+Test both ad outcomes in the Inspector: skipping a rewarded ad ends the run and removes Continue; completing it preserves the score and clears the danger once per run. Check that the third fresh restart pauses for a commercial request and plays afterward. Copy a challenge link after a fail and open it in the hosted player to confirm the target appears.
 
-MCP route: call \`validate_game\` with the same \`files\` you will publish and fix every error.
+MCP route:
+
+1. Call \`validate_game\` with your \`{ gameId, files }\` and fix every error.
+2. Call \`playtest_game\` with the same \`{ gameId, files }\` to upload a private draft (\`status: "preview"\`) and get a 14-day shareable \`/playtest/<token>\` link without listing the game publicly.
+3. Share the \`playtestUrl\` with the user so they can playtest on desktop/mobile, jump between levels, and leave notes on the stage.
+4. Call \`get_playtest_feedback\` with \`{ gameId, playtestId?, limit? }\` to read saved creator notes and runtime errors, then iterate with \`playtest_game\` until ready.
 
 ## 6. Publish
 
@@ -90,15 +97,16 @@ CLI route:
 
 MCP route:
 
-1. Call \`publish_game\` with the same \`{ gameId, files: [{ path, content, encoding? }] }\` you validated: \`index.html\` at the root, UTF-8 for source, \`"encoding": "base64"\` for binary assets, at most 250 files and 5 MiB decoded.
+1. Once a playtest draft looks good, the game owner can click **Promote to Live** directly on the \`/playtest/<token>\` stage, or you can call \`publish_game\` with the validated \`{ gameId, files: [{ path, content, encoding? }] }\`: \`index.html\` at the root, UTF-8 for source, \`"encoding": "base64"\` for binary assets, at most 250 files and 5 MiB decoded.
 2. Optionally call \`update_game\` (description, category, tags, splash colors) and \`set_game_cover\`.
 
 Then open the game's page on ${SHELL_ORIGIN}, confirm it gets past the splash and plays, and report the URL. If it hangs on the splash, the \`gameId\` or \`shellOrigin\` is wrong.
 
 ## 7. Conditional features: use only when the game calls for them
 
-- **Levels:** for persistent stages, progression, or daily challenges, set \`"progression": "levels"\` in \`jumby.config.json\`. Use \`jumby.levels.configure(options?: LevelsOptions): void\`, then \`jumby.levels.current(): Promise<string | undefined>\`, \`jumby.levels.start(id: string): Promise<LevelRecord>\`, \`jumby.levels.complete(id: string, metrics?: LevelMetrics): Promise<LevelRecord>\`, and \`jumby.levels.fail(id: string): Promise<void>\`. See the [levels guide](${md("levels")}) for checkpoints, streaks, hints, and skips.
+- **Levels:** for persistent stages, progression, or daily challenges, set \`"progression": "levels"\` in \`jumby.config.json\`. Use \`jumby.levels.configure(options?: LevelsOptions): void\` (each \`LevelDefinition\` accepts an optional \`name\` for the Playtest level picker), then \`jumby.levels.current(): Promise<string | undefined>\`, \`jumby.levels.start(id: string): Promise<LevelRecord>\`, \`jumby.levels.complete(id: string, metrics?: LevelMetrics): Promise<LevelRecord>\`, and \`jumby.levels.fail(id: string): Promise<void>\`. See the [levels guide](${md("levels")}) for checkpoints, streaks, hints, and skips.
 - **Economy:** for persistent currency, inventory, or a shop, use \`jumby.economy.getState(): Promise<EconomyState>\`, \`jumby.economy.setState(value: EconomyState): Promise<void>\`, \`jumby.economy.changeCurrency(currency: string, delta: number): Promise<number>\`, and \`jumby.economy.purchaseItem(options: PurchaseItemOptions): Promise<boolean>\`. Purchase options are \`{ itemId: string; currency: string; price: number; quantity?: number }\`; grant the item only if the call returns true. See [saves and economy](${md("saves-and-economy")}).
+- **Playtest hooks:** optional with [SDK PR #8](https://github.com/Jumby-Games/jumby-sdk/pull/8). \`jumby.levels\` and \`jumby.economy\` automatically report state to Jumby Playtest when \`"playtest"\` is granted; call \`jumby.playtest.register({ onJumpToLevel?, onUnlockAll?, onResetProgress?, onGrantCurrency? }): () => void\` so the Playtest stage can jump levels, unlock all, reset progress, or grant currency without affecting live gameplay. See [Playtest in the SDK reference](${md("game-sdk")}).
 - **Leaderboards:** only for games that need ranked competition and have a configured board. Use \`jumby.leaderboards.submitScore(leaderboardId: string, score: number, periodKey?: string): Promise<boolean>\`, \`jumby.leaderboards.getTopScores(leaderboardId: string, options?: Omit<LeaderboardQuery, "leaderboardId"> & { limit?: number }): Promise<LeaderboardEntry[]>\`, and \`jumby.leaderboards.getPlayerRank(leaderboardId: string, periodKey?: string): Promise<LeaderboardEntry | null>\`. See the [leaderboards guide](${md("leaderboards")}).
 - **Loading progress:** if assets require a measurable load, use \`jumby.loadingStart(): void\`, then \`jumby.loadingProgress(progress: number): void\` with real progress from 0 to 1, then \`jumby.loadingFinished(): void\`. Call \`ready()\` after loading for the platform-only splash, or once your own loading screen is visible for an early handoff. See [loading and splash](${md("loading-and-splash")}).
 - **Multiplayer:** only for real-time shared play. Use \`jumby.multiplayer.createRoom(options?: MultiplayerCreateRoomOptions): Promise<MultiplayerRoom | null>\`, \`jumby.multiplayer.joinRoom(codeOrRoomId: string): Promise<MultiplayerRoom | null>\`, \`jumby.multiplayer.quickMatch(options?: MultiplayerQuickMatchOptions): Promise<MultiplayerRoom | null>\`, or \`jumby.multiplayer.listRooms(): Promise<MultiplayerRoomListing[]>\`. Handle unavailable rooms and call \`room.leave(): void\` when leaving. See the [multiplayer guide](${md("multiplayer")}) for room state and messaging.

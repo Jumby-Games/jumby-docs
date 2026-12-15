@@ -91,7 +91,7 @@ test("llms.txt indexes clean Markdown exports for every guide", async () => {
   const reference = await readFile(new URL("../src/examples/orb-dash/main.js", import.meta.url), "utf8");
   assert.ok(index.startsWith("# Jumby: build and publish a browser game\n"));
   assert.ok(index.includes("```js\n" + reference.trimEnd() + "\n```"));
-  for (const term of ["jumby.initialize({ gameId: GAME_ID, shellOrigin: SHELL_ORIGIN })", 'jumby init my-game --yes --name "My Game"', "game/jumby-game-id.js", "resolveJsonModule: true", "jumby.save.get<T>(key)", "jumby validate --strict", "jumby publish", "publish_game", "INCOMPATIBLE_GAME"]) {
+  for (const term of ["jumby.initialize({ gameId: GAME_ID, shellOrigin: SHELL_ORIGIN })", 'jumby init my-game --yes --name "My Game"', "game/jumby-game-id.js", "resolveJsonModule: true", "jumby.save.get<T>(key)", "jumby validate --strict", "jumby publish", "playtest_game", "get_playtest_feedback", "/playtest/<token>", "Promote to Live", "publish_game", "INCOMPATIBLE_GAME"]) {
     assert.ok(index.includes(term), term);
   }
   assert.match(index, /<script src="\.\/jumby-game-id\.js"><\/script>\s*<script type="module" src="\.\/main\.js">/);
@@ -105,6 +105,7 @@ test("llms.txt indexes clean Markdown exports for every guide", async () => {
   for (const signature of [
     "jumby.levels.complete(id: string, metrics?: LevelMetrics): Promise<LevelRecord>",
     "jumby.economy.purchaseItem(options: PurchaseItemOptions): Promise<boolean>",
+    "jumby.playtest.register({ onJumpToLevel?, onUnlockAll?, onResetProgress?, onGrantCurrency? }): () => void",
     "jumby.leaderboards.getPlayerRank(leaderboardId: string, periodKey?: string): Promise<LeaderboardEntry | null>",
     "jumby.loadingProgress(progress: number): void",
     "jumby.multiplayer.joinRoom(codeOrRoomId: string): Promise<MultiplayerRoom | null>",
@@ -337,6 +338,7 @@ test("MCP exports the connection tabs, tools, prompts, and browser SDK URL", asy
   assert.deepEqual(rows(tools), [
     "list_games", "get_game", "create_game", "update_game", "get_game_requirements",
     "get_sdk_documentation", "validate_game", "get_build_status", "get_publish_status",
+    "playtest_game", "get_playtest_feedback",
     "publish_game", "set_game_cover", "rollback_release", "get_game_analytics",
     "get_level_funnel", "get_runtime_errors", "get_leaderboard", "reset_test_save",
   ]);
