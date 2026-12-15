@@ -21,7 +21,7 @@ npm install -g @jumby/cli
 | `jumby dev` | Start the game dev server and v1 shell emulator. Use `--no-shell` for standalone mode. |
 | `jumby validate` | Inspect SDK wiring, project configuration, entry point, assets, output, and file limits. It does not exercise the v1 handshake. |
 | `jumby build` | Produce the configured production browser build. |
-| `jumby publish` | Validate, build, and upload a release as an authenticated creator. This is the only publishing entry point in v1. |
+| `jumby publish` | Validate, build, and upload a release as an authenticated creator. For plain HTML and JavaScript without a build step, see [MCP publishing](/mcp/#publish-plain-html-and-javascript). |
 
 ## Scaffold options
 

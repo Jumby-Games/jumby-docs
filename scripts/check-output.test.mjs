@@ -99,7 +99,7 @@ test("docs lead with a snippet and end with one next step", async () => {
   for (const slug of docs) {
     const markdown = await readFile(new URL(`markdown/${slug}.md`, dist), "utf8");
     const body = markdown.replace(/^---\n[\s\S]*?\n---\n\s*/, "");
-    const first = body.match(/^(?:\*\*Vanilla JS\*\*\s+)?```[^\n]*\n([\s\S]*?)\n```/);
+    const first = body.match(/^(?:\*\*[^*\n]+\*\*\s+)?```[^\n]*\n([\s\S]*?)\n```/);
     assert.ok(first, slug);
     assert.ok(first[1].split("\n").length <= 10, slug);
     assert.equal([...body.matchAll(/^\*\*Next step:\*\*/gm)].length, 1, slug);
@@ -123,6 +123,27 @@ test("Levels links to the CLI progression contract in the Markdown exports", asy
   }
   const cli = await readFile(new URL("markdown/cli.md", dist), "utf8");
   assert.match(cli, /\| `SDK_LEVELS_MISSING` \| `jumby validate` reports an error/);
+});
+
+test("MCP exports the connection tabs, tools, prompts, and browser SDK URL", async () => {
+  const html = await readFile(new URL("mcp/index.html", dist), "utf8");
+  const markdown = await readFile(new URL("markdown/mcp.md", dist), "utf8");
+  for (const label of ["Claude Desktop", "Cursor", "Claude Code"]) {
+    assert.ok(html.includes(`>${label}</a>`), label);
+    assert.ok(markdown.split(`**${label}**`)[1]?.trimStart().startsWith("```"), label);
+  }
+  const rows = (section) => [...section.matchAll(/^\| `([^`]+)` \|/gm)].map(([, name]) => name);
+  const [tools, prompts] = markdown.split("## Tool catalog")[1].split("## MCP prompts");
+  assert.deepEqual(rows(tools), [
+    "list_games", "get_game", "create_game", "update_game", "get_game_requirements",
+    "get_sdk_documentation", "validate_game", "get_build_status", "get_publish_status",
+    "publish_game", "set_game_cover", "rollback_release", "get_game_analytics",
+    "get_level_funnel", "get_runtime_errors", "get_leaderboard", "reset_test_save",
+  ]);
+  assert.deepEqual(rows(prompts), [
+    "create-jumby-game", "add-levels", "add-multiplayer", "debug-game-funnel",
+  ]);
+  assert.ok(markdown.includes("https://jumby-runtime.spryntworks-support.workers.dev/sdk/v1/jumby-sdk.global.js"));
 });
 
 test("Quickstart has a copyable prompt and the three stack tabs export as labeled code", async () => {
