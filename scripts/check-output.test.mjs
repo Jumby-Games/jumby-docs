@@ -115,6 +115,16 @@ test("docs lead with a snippet and end with one next step", async () => {
   }
 });
 
+test("Levels links to the CLI progression contract in the Markdown exports", async () => {
+  for (const slug of ["levels", "game-sdk"]) {
+    const markdown = await readFile(new URL(`markdown/${slug}.md`, dist), "utf8");
+    assert.match(markdown, /`"progression": "levels"`/);
+    assert.match(markdown, /\]\(\/cli\/#progression-validation\)/);
+  }
+  const cli = await readFile(new URL("markdown/cli.md", dist), "utf8");
+  assert.match(cli, /\| `SDK_LEVELS_MISSING` \| `jumby validate` reports an error/);
+});
+
 test("Quickstart has a copyable prompt and the three stack tabs export as labeled code", async () => {
   const quickstart = await readFile(new URL("quickstart/index.html", dist), "utf8");
   assert.match(quickstart, /<jumby-copy-prompt\b[\s\S]+?Copy prompt[\s\S]+?Build a small browser game/);

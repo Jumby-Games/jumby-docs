@@ -16,7 +16,7 @@ if (id !== undefined) {
 }
 ```
 
-Use an SDK build with `jumby.levels`. Run this flow from your level entry point and let your game handle loading, scoring, and UI.
+Run this flow from your level entry point and let your game handle loading, scoring, and UI.
 
 ## Pick a mode
 
@@ -44,6 +44,6 @@ const skip = async () => {
 
 Restore `checkpoint` in your game and wire the callbacks to checkpoints, reset, and separate opt-in buttons. Leave the level unchanged if the player cancels the ad.
 
-The proposed optional `"progression": "levels"` field in `jumby.config.json` is not implemented: the current CLI and platform do not read it, and the SDK does not need it. Configure progression in game code.
+With a CLI build that supports [progression validation](/cli/#progression-validation), add the optional top-level `"progression": "levels"` field to `jumby.config.json` and run `jumby validate`. Keep `levels.configure()` in your game code to select the mode and manifest.
 
 **Next step:** [Check Levels signatures and limits](/game-sdk/#levels).

@@ -163,6 +163,7 @@ jumby.on("game.audioMute", ({ muted }) => onAudioMute(muted));
 
 | Option or type | Contract |
 | --- | --- |
+| Project progression | `jumby.config.json` can declare `"progression": "levels"` for [CLI validation](/cli/#progression-validation); it does not configure the SDK at runtime. |
 | `LevelsOptions.mode`, `levels` | Discriminated options: sequential allows an omitted manifest, chapter/open/manual require one, daily forbids one. |
 | `LevelDefinition` | `{ id: string, chapter?: string, requires?: readonly string[] }`; manifest is readonly, IDs are unique and nonblank, prerequisites must be other manifest IDs. Choose a reachable order. |
 | `LevelsOptions.metrics` | `Readonly<Record<string, "higher" \| "lower">>`; directed metrics keep the best finite number; others keep the latest supplied JSON value. Unspecified keys keep prior values. |
