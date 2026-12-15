@@ -70,7 +70,7 @@ test("llms-full.txt concatenates every guide without YAML front matter", async (
     assert.ok(title && body, file);
     const slug = file.replace(/\.mdx?$/, "");
     const route = slug === "index" ? "/" : `/${slug}/`;
-    sections.push(`# ${title}\n\nSource: https://docs.jumby.gg${route}\n\n${exportMarkdown(body).trim()}`);
+    sections.push(`# ${title}\n\nSource: https://jumby-docs.spryntworks-support.workers.dev${route}\n\n${exportMarkdown(body).trim()}`);
   }
 
   const full = await readFile(new URL("llms-full.txt", dist), "utf8");
@@ -79,8 +79,15 @@ test("llms-full.txt concatenates every guide without YAML front matter", async (
 
 test("llms.txt indexes clean Markdown exports for every guide", async () => {
   const index = await readFile(new URL("llms.txt", dist), "utf8");
+  const reference = await readFile(new URL("../src/examples/orb-dash/main.js", import.meta.url), "utf8");
+  assert.ok(index.startsWith("# Jumby: build and publish a browser game\n"));
+  assert.ok(index.includes("```js\n" + reference.trimEnd() + "\n```"));
+  for (const term of ["jumby.initialize({ gameId: GAME_ID, shellOrigin: SHELL_ORIGIN })", "jumby validate --strict", "jumby publish --draft", "publish_game", "INCOMPATIBLE_GAME"]) {
+    assert.ok(index.includes(term), term);
+  }
+  assert.ok(index.indexOf("## Documentation") > index.indexOf("## 6. Publish"));
   assert.deepEqual(
-    [...index.matchAll(/\(https:\/\/docs\.jumby\.gg\/markdown\/([^/]+)\.md\)/g)].map((match) => match[1]),
+    [...index.matchAll(/^- \[[^\]]+\]\(https:\/\/jumby-docs\.spryntworks-support\.workers\.dev\/markdown\/([^/]+)\.md\)/gm)].map((match) => match[1]),
     docs,
   );
 
@@ -88,7 +95,7 @@ test("llms.txt indexes clean Markdown exports for every guide", async () => {
     if (!/\.mdx?$/.test(file)) continue;
 
     const name = file.replace(/\.mdx$/, ".md");
-    assert.ok(index.includes(`(https://docs.jumby.gg/markdown/${name})`), file);
+    assert.ok(index.includes(`(https://jumby-docs.spryntworks-support.workers.dev/markdown/${name})`), file);
     const original = await readFile(new URL(file, source), "utf8");
     const exported = await readFile(new URL(`markdown/${name}`, dist), "utf8");
     assert.equal(exported, exportMarkdown(original), file);
@@ -148,7 +155,7 @@ test("MCP exports the connection tabs, tools, prompts, and browser SDK URL", asy
 
 test("Quickstart has a copyable prompt and the three stack tabs export as labeled code", async () => {
   const quickstart = await readFile(new URL("quickstart/index.html", dist), "utf8");
-  assert.match(quickstart, /<jumby-copy-prompt\b[\s\S]+?Copy prompt[\s\S]+?Build a small browser game/);
+  assert.match(quickstart, /<jumby-copy-prompt\b[\s\S]+?Copy prompt[\s\S]+?Build and publish a complete, playable browser game[\s\S]+?\/llms\.txt/);
   const html = await readFile(new URL("player-integration/index.html", dist), "utf8");
   const markdown = await readFile(new URL("markdown/player-integration.md", dist), "utf8");
   for (const label of ["Vanilla JS", "Phaser", "Three.js"]) {

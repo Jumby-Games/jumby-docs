@@ -7,7 +7,7 @@ description: Initialize @jumby/game-sdk v1, report lifecycle events, and use opt
 import jumby from "@jumby/game-sdk";
 // The named export { jumby } is the same singleton as the default export.
 
-const session = await jumby.initialize({ gameId: "your-game-id" });
+const session = await jumby.initialize({ gameId: "your-game-id", shellOrigin: SHELL_ORIGIN });
 console.log(jumby.mode, session.gameId);
 ```
 
@@ -17,7 +17,7 @@ console.log(jumby.mode, session.gameId);
 | --- | --- |
 | Package | ESM or CommonJS; standalone script: `dist/jumby-sdk.global.js` exposes the singleton as `window.JumbySDK` and the class as `window.JumbySDK.Jumby`. |
 | Instance | Use one per frame; import `{ Jumby }` and call `new Jumby()` for a separate instance. |
-| `initialize({ gameId, shellOrigin?, timeoutMs?, save? }): Promise<SessionContext>` | Nonblank `gameId`; use the assigned ID in production. `shellOrigin` defaults to `https://jumby.gg`: exact trusted HTTP(S) origin with port if needed and no trailing slash. |
+| `initialize({ gameId, shellOrigin?, timeoutMs?, save? }): Promise<SessionContext>` | Nonblank `gameId`; use the assigned ID in production. `shellOrigin` is the exact trusted HTTP(S) origin with port if needed and no trailing slash: `https://jumby-web.spryntworks-support.workers.dev` for the live player, the local shell origin under `jumby dev`. Always pass it; the default `https://jumby.gg` is not the current player. |
 | `timeoutMs` | Defaults to 5,000 ms for the handshake and ordinary requests. |
 | Standalone | A top-level game initializes in `"standalone"` mode with session ID `local:<gameId>` and no shell capabilities. An iframe must complete the [v1 handshake](/iframe-bridge/): failure rejects initialization rather than falling back. |
 | Retry | You can retry a failed handshake. After success, `mode`, `gameId`, `session`, `capabilities`, and `hasCapability(method)` expose the established context. |
