@@ -100,19 +100,7 @@ Open the client's MCP prompt picker, or use `prompts/list` and `prompts/get` in 
 ## Publish plain HTML and JavaScript
 
 1. Call `get_game_requirements` for `sdkBundleUrl` and `shellOrigin`, then use `create_game` if you need a game UUID.
-2. Load the hosted `@jumby/game-sdk` bundle in `index.html` and use `window.JumbySDK` with the UUID and the returned shell origin:
-
-   ```html
-   <script src="https://jumby-runtime.spryntworks-support.workers.dev/sdk/v1/jumby-sdk.global.js"></script>
-   <script type="module">
-     const jumby = window.JumbySDK;
-     await jumby.initialize({ gameId: "YOUR_GAME_UUID", shellOrigin: "YOUR_SHELL_ORIGIN" });
-     jumby.ready(); // Call after loading assets.
-   </script>
-   ```
-
-   Call `jumby.start()` when play starts.
-
+2. Use the [shared Orb Dash recipe](/llms.txt) with the [hosted SDK](https://jumby-runtime.spryntworks-support.workers.dev/sdk/v1/jumby-sdk.global.js). Put the assigned UUID in `jumby-game-id.js` and use the shell origin returned by `get_game_requirements`.
 3. Pass the same `{ gameId, files }` to `validate_game` and then `publish_game`. No local build or CLI is required.
 
 Each file is `{ path, content, encoding? }`: use release-relative paths, UTF-8 by default, and base64 for binary assets. Include a root `index.html` and keep the payload to 250 files and 5 MiB decoded in total.
