@@ -13,6 +13,7 @@ const docs = [
   "player-integration",
   "loading-and-splash",
   "saves-and-economy",
+  "levels",
   "leaderboards",
   "rewarded-ads",
   "multiplayer",

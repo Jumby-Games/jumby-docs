@@ -143,6 +143,71 @@ jumby.on("game.audioMute", ({ muted }) => onAudioMute(muted));
 | --- | --- |
 | Scope | This helper manages game save data, not real-money purchases, an authoritative economy, or transactions across tabs or devices. |
 
+## Levels
+
+| `jumby.levels` method | Behavior |
+| --- | --- |
+| `configure(options?: LevelsOptions): void` | Replaces configuration without rewriting saved progress. Available on the singleton and each `Jumby` instance. |
+| `current(): Promise<string \| undefined>` | First unlocked, unfinished ID in progression order; `undefined` if none, except daily mode always returns today. |
+| `get(id: string): Promise<LevelRecord>` | Reads a record, including locked levels. |
+| `start(id: string): Promise<LevelRecord>` | Increments attempts before play; completed levels can replay. |
+| `complete(id: string, metrics?: LevelMetrics): Promise<LevelRecord>` | Marks completion, preserves the first completion time, merges metrics, and clears the checkpoint. |
+| `fail(id: string): Promise<void>` | Reports failure without changing attempts, progression, or checkpoint. |
+| `unlock(id: string): Promise<boolean>` | Manual only; returns `true` only for a new grant with satisfied prerequisites. |
+| `getStreak(): Promise<DailyStreak>` | Daily only; returns `{ currentStreak: number, bestStreak: number }`. |
+| `saveCheckpoint(id: string, checkpoint: JsonValue): Promise<void>` | Stores JSON for a playable ID; starting again preserves it. |
+| `getCheckpoint(id: string): Promise<JsonValue \| undefined>` | Returns the saved checkpoint or `undefined`. |
+| `clearCheckpoint(id: string): Promise<void>` | Removes the checkpoint, if present. |
+| `unlockHint(id: string, options?: LevelRewardedOptions): Promise<boolean>` | Wraps a rewarded ad; `true` lets the game reveal its hint, without persisting a hint grant. |
+| `skip(id: string, options?: LevelRewardedOptions): Promise<boolean>` | A completed ad completes an unfinished playable level and clears its checkpoint, without adding attempts or metrics. |
+
+| Option or type | Contract |
+| --- | --- |
+| `LevelsOptions.mode`, `levels` | Discriminated options: sequential allows an omitted manifest, chapter/open/manual require one, daily forbids one. |
+| `LevelDefinition` | `{ id: string, chapter?: string, requires?: readonly string[] }`; manifest is readonly, IDs are unique and nonblank, prerequisites must be other manifest IDs. Choose a reachable order. |
+| `LevelsOptions.metrics` | `Readonly<Record<string, "higher" \| "lower">>`; directed metrics keep the best finite number; others keep the latest supplied JSON value. Unspecified keys keep prior values. |
+| `LevelRecord` | `{ status: "locked" \| "unlocked" \| "completed", attempts: number, completedAt: string \| null, metrics?: LevelMetrics }`; the date is the first completion's ISO UTC timestamp or `null`. |
+| `LevelMetrics` | `Record<string, JsonValue>`; no built-in rating or scoring schema. |
+| `LevelRewardedOptions` | `{ placement?: string, onStart?: () => void }`, as in [rewarded ads](#ads). Both reward methods return `false` if the ad does not complete or configuration changes during the request; skip also returns `false` for completed levels. |
+
+| Mode | Eligibility |
+| --- | --- |
+| `sequential` (default) | In a manifest, each level after the first requires its immediate predecessor. Without a manifest, positive safe integer IDs in decimal string form unlock in order. |
+| `chapter` | Every level needs a chapter ID. Chapters follow first appearance; each chapter waits on every level in the preceding chapter. |
+| `open` | All levels are eligible except where blocked by explicit prerequisites. |
+| `manual` | Starts locked; grant access explicitly after prerequisites are completed. |
+| `daily` | IDs are UTC dates (`YYYY-MM-DD`); archives are playable, future dates are not. Only first-time completions or skips of today's level count toward the streak; missing a UTC day resets the current streak, not the best. |
+
+Manifest `requires` adds completion prerequisites in every manifest mode. Saved completions stay replayable even if prerequisites change.
+
+| Save key | Scope |
+| --- | --- |
+| `_jumby_levels` | Reserved save value with internal `version: 1` and records keyed by stable ID; uses the SDK's [save storage and quota](#saves-and-economy). Do not write or migrate this key directly. |
+| Persistence | Reordering, adding, or removing manifest entries does not erase saved records; updates serialize within a page, not across devices. This is client-side progression, not an authoritative server. |
+
+| Analytics event | Trigger |
+| --- | --- |
+| `level_start` | Attempt recorded. |
+| `level_complete` | Completion recorded or replay completed. |
+| `level_fail` | Failure reported. |
+| `level_unlock` | Manual access newly granted. |
+| `level_hint_unlocked` | Rewarded hint earned. |
+| `level_skip` | Rewarded skip completed. |
+
+All events send `{ level, mode, attempts }`; telemetry is best-effort.
+
+| `JumbyError.code` | Cause |
+| --- | --- |
+| `INVALID_LEVELS_CONFIG` | Invalid mode, manifest, prerequisite, or metric direction. |
+| `UNKNOWN_LEVEL` | ID not valid in the configured mode. |
+| `LEVEL_LOCKED` | Play, completion, failure, checkpoint write, or reward requested for a locked level. |
+| `INVALID_LEVEL_MODE` | `unlock` outside manual mode or `getStreak` outside daily mode. |
+| `INVALID_LEVEL_METRICS` | Non-JSON metrics, non-object metrics, or a nonnumeric directed metric. |
+| `INVALID_LEVEL_CHECKPOINT` | Checkpoint not JSON-compatible. |
+| `INVALID_LEVELS_STATE` | Invalid or unsupported saved state, or attempt count overflow. |
+
+Save and ad errors can also propagate.
+
 ## Leaderboards
 
 | `jumby.leaderboards` method | Result when available | Unavailable |
