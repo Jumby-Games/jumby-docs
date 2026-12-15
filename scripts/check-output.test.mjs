@@ -95,6 +95,22 @@ test("llms.txt indexes clean Markdown exports for every guide", async () => {
     assert.ok(index.includes(term), term);
   }
   assert.match(index, /<script src="\.\/jumby-game-id\.js"><\/script>\s*<script type="module" src="\.\/main\.js">/);
+  const [defaults, conditional] = index.split("## 7. Conditional features:");
+  for (const call of ["ads.showRewarded(", "ads.showCommercial(", "share.createUrl(", "share.getParam("]) {
+    assert.ok(defaults.includes(call), call);
+    assert.ok(reference.includes(call), call);
+  }
+  assert.doesNotMatch(defaults, /jumby\.leaderboards\./);
+  assert.doesNotMatch(reference, /leaderboards/);
+  for (const signature of [
+    "jumby.levels.complete(id: string, metrics?: LevelMetrics): Promise<LevelRecord>",
+    "jumby.economy.purchaseItem(options: PurchaseItemOptions): Promise<boolean>",
+    "jumby.leaderboards.getPlayerRank(leaderboardId: string, periodKey?: string): Promise<LeaderboardEntry | null>",
+    "jumby.loadingProgress(progress: number): void",
+    "jumby.multiplayer.joinRoom(codeOrRoomId: string): Promise<MultiplayerRoom | null>",
+  ]) {
+    assert.ok(conditional.includes(signature), signature);
+  }
   const guides = await Promise.all(["quickstart", "cli"].map((slug) =>
     readFile(new URL(`markdown/${slug}.md`, dist), "utf8")));
   for (const page of [index, ...guides]) {
@@ -118,35 +134,132 @@ test("llms.txt indexes clean Markdown exports for every guide", async () => {
   }
 });
 
-test("Orb Dash can start from a synthetic click without a pointer event", async () => {
+async function loadOrbDash({ challenge = null, rewarded = false, commercial = false } = {}) {
   const reference = await readFile(new URL("../src/examples/orb-dash/main.js", import.meta.url), "utf8");
   const canvas = new EventTarget();
+  const elements = new Map(["#game", "#actions", "#continue", "#share", "#action-status", "#share-url"]
+    .map((id) => [id, id === "#game" ? canvas : new EventTarget()]));
+  elements.get("#actions").hidden = true;
+  elements.get("#share-url").select = () => {};
   const events = [];
+  let labels = [], frame, now = 0, completeAd;
   const jumby = {
     initialize({ gameId }) { events.push(gameId); },
     on() {},
-    save: { get: async () => undefined },
+    save: { get: async () => undefined, set: async () => {} },
     ready() { events.push("ready"); },
     start() { events.push("start"); },
+    over() { events.push("over"); },
+    restart() { events.push("restart"); },
+    ads: {
+      isAvailable: (kind) => kind === "rewarded" ? rewarded : commercial,
+      showRewarded: ({ placement }) => {
+        events.push(placement);
+        return new Promise((resolve) => { completeAd = resolve; });
+      },
+      showCommercial: () => {
+        events.push("commercial");
+        return new Promise((resolve) => { completeAd = resolve; });
+      },
+    },
+    share: {
+      getParam: async (name) => name === "challengeScore" ? challenge : null,
+      createUrl: async ({ challengeScore }) => `https://example.com/game?challengeScore=${challengeScore}`,
+    },
   };
   Object.assign(canvas, {
     clientWidth: 300,
     clientHeight: 300,
-    getContext: () => ({ fillRect() {}, beginPath() {}, arc() {}, fill() {}, fillText() {} }),
+    getContext: () => ({
+      fillRect() {}, beginPath() {}, arc() {}, fill() {}, fillText(text) { labels.push(text); },
+    }),
   });
   await runInNewContext(`(async () => { ${reference} })()`, {
     window: { JumbySDK: jumby, JumbyGameId: "my-game" },
     location: { hostname: "127.0.0.1" },
-    document: { querySelector: () => canvas, referrer: "" },
+    document: { querySelector: (id) => elements.get(id), referrer: "" },
     devicePixelRatio: 1,
     addEventListener() {},
-    requestAnimationFrame() {},
-    performance,
-    AudioContext: class { resume() {} },
+    requestAnimationFrame(fn) { frame = fn; },
+    performance: { now: () => now },
+    Math: Object.create(Math, { random: { value: () => 0.5 } }),
+    AudioContext: class {
+      resume() {}
+      suspend() {}
+      createOscillator() { return { frequency: {}, connect: (gain) => gain, start() {}, stop() {} }; }
+      createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} }; }
+    },
   });
+  return {
+    canvas, elements, events,
+    tick(count = 1) {
+      for (let i = 0; i < count; i++) {
+        labels = [];
+        frame(now += 50);
+      }
+      return labels;
+    },
+    async finishAd(completed) {
+      completeAd({ completed });
+      await new Promise(setImmediate);
+    },
+  };
+}
+
+test("Orb Dash can start from a synthetic click without a pointer event", async () => {
+  const { canvas, events } = await loadOrbDash();
   canvas.dispatchEvent(new Event("click"));
   canvas.dispatchEvent(new Event("click"));
   assert.deepEqual(events, ["my-game", "ready", "start"]);
+});
+
+test("Orb Dash continues a failed run only once and only after a completed ad", async () => {
+  const game = await loadOrbDash({ rewarded: true });
+  const button = game.elements.get("#continue");
+  game.canvas.dispatchEvent(new Event("click"));
+  assert.ok(game.tick(70).includes("Game over"));
+  assert.equal(button.hidden, false);
+  button.dispatchEvent(new Event("click"));
+  button.dispatchEvent(new Event("click"));
+  game.canvas.dispatchEvent(new Event("click"));
+  assert.deepEqual(game.events, ["my-game", "ready", "start", "continue"]);
+  await game.finishAd(false);
+  assert.ok(game.tick().includes("Game over"));
+  button.dispatchEvent(new Event("click"));
+  await game.finishAd(true);
+  assert.match(game.tick()[0], /^Score 2\d /);
+  assert.equal(game.elements.get("#actions").hidden, true);
+  assert.ok(game.tick(70).includes("Game over"));
+  assert.equal(button.hidden, true);
+  assert.deepEqual(game.events, ["my-game", "ready", "start", "continue", "continue", "over"]);
+});
+
+test("Orb Dash freezes play for a commercial on every third restart", async () => {
+  const game = await loadOrbDash({ commercial: true });
+  game.canvas.dispatchEvent(new Event("click"));
+  for (let i = 0; i < 3; i++) {
+    assert.ok(game.tick(70).includes("Game over"));
+    game.canvas.dispatchEvent(new Event("click"));
+  }
+  assert.deepEqual(game.events, ["my-game", "ready", "start", "over", "restart", "over", "restart", "over", "restart", "commercial"]);
+  assert.match(game.tick(70)[0], /^Score 0 /);
+  await game.finishAd(false);
+  assert.match(game.tick(10)[0], /^Score 5 /);
+});
+
+test("Orb Dash reads the challenge target and offers a shareable score link", async () => {
+  const game = await loadOrbDash({ challenge: "3" });
+  assert.ok(game.tick().includes("Challenge: beat 3"));
+  game.canvas.dispatchEvent(new Event("click"));
+  assert.ok(game.tick(70).includes("Challenge beaten!"));
+  assert.equal(game.elements.get("#continue").hidden, true);
+  game.elements.get("#share").dispatchEvent(new Event("click"));
+  await new Promise(setImmediate);
+  const url = game.elements.get("#share-url");
+  assert.equal(url.hidden, false);
+  assert.match(url.value, /^https:\/\/example\.com\/game\?challengeScore=\d+$/);
+  const invalid = await loadOrbDash({ challenge: "Infinity" });
+  assert.ok(invalid.tick().every((text) => !text.includes("Challenge")));
 });
 
 test("docs lead with a snippet and end with one next step", async () => {

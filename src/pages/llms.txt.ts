@@ -39,11 +39,14 @@ cd my-game`)}
 3. **Lifecycle, in this order:** \`ready()\` once the first frame is drawn and the title screen accepts input (it dismisses the platform splash); \`start()\` on the first play; \`over()\` when a run ends; \`restart()\` on every replay. Calling \`start()\` twice, or any out-of-order call, throws \`INVALID_LIFECYCLE\`.
 4. **Shell events:** \`jumby.on("game.pause")\` freezes simulation, timers and audio; \`"game.resume"\` continues; \`"game.audioMute"\` gives \`{ muted }\` and must silence all sound. The shell sends them for its pause button and around ads.
 5. **Input and layout:** fill the viewport, resize the canvas with \`devicePixelRatio\`, support pointer events (touch and mouse) and keyboard, set \`touch-action: none\` on the canvas, and create or resume the \`AudioContext\` inside a game tap or key press.
-6. **Progress:** keep best scores and unlocks with \`jumby.save.get(key)\` / \`jumby.save.set(key, json)\`; submit runs with \`jumby.leaderboards.submitScore(id, score)\` when a leaderboard is declared. Saves fall back to local storage outside the shell. In TypeScript with [SDK PR #7](https://github.com/Jumby-Games/jumby-sdk/pull/7) or newer, \`jumby.save.get<T>(key)\` returns \`Promise<T | undefined>\`; the type argument does not validate saved data.
+6. **Progress:** keep personal bests and unlocks with \`jumby.save.get(key)\` / \`jumby.save.set(key, json)\`. Saves fall back to local storage outside the shell. In TypeScript with [SDK PR #7](https://github.com/Jumby-Games/jumby-sdk/pull/7) or newer, \`jumby.save.get<T>(key)\` returns \`Promise<T | undefined>\`; the type argument does not validate saved data.
+7. **Rewarded Continue:** after a fail, if \`jumby.ads.isAvailable("rewarded")\`, offer an opt-in Continue that calls \`await jumby.ads.showRewarded({ placement: "continue" })\`. Continue the same run at most once and only if \`completed\` is true. Keep a free restart; defer \`over()\` while the fail screen offers a chance to save the current run, then report it if that run ends.
+8. **Commercial breaks:** every third fresh restart, call \`jumby.restart()\` first (the shell accepts commercials only in the running phase), then request \`await jumby.ads.showCommercial()\` if \`jumby.ads.isAvailable("commercial")\`. Freeze play, block duplicate requests, and silence game audio while either ad request is pending. Honor shell pause/mute and return control when the request ends even if skipped, unavailable, or rejected.
+9. **Score challenges:** offer a share button after a run or failed attempt. Call \`await jumby.share.createUrl({ challengeScore: String(score) })\` and let the player copy the link, or continue normally if it returns \`null\` or fails. On load, read \`await jumby.share.getParam("challengeScore")\` (not the iframe URL), validate the text as a nonnegative safe integer, and show the score to beat. A link is a challenge, not a verified score.
 
 ## 3. Reference game (complete and verified)
 
-Orb Dash: drag or use the arrow keys to dodge falling orbs; score rises with survival time. Keep the SDK wiring and the structure (title → playing → over, clamped delta-time loop, resize, input, audio), and replace the gameplay and art with the game you are asked to build.
+Orb Dash: drag or use the arrow keys to dodge falling orbs; score rises with survival time. Keep the SDK wiring, one-time rewarded Continue, commercial break cadence, and score challenge. Replace the gameplay and art with the game you are asked to build.
 
 - **CLI:** replace \`game/index.html\` and \`game/main.js\` with the files below. Keep the scaffold's \`game/jumby-game-id.js\`; the CLI updates it on publish.
 - **MCP:** use the same files at the release root. Add \`jumby-game-id.js\` containing \`window.JumbyGameId = "YOUR_GAME_UUID";\` with your assigned UUID, and use the shell origin and SDK URL from \`get_game_requirements\` if they differ from the example.
@@ -74,6 +77,8 @@ jumby validate --strict   # must pass with no errors or warnings`)}
 
 In the local shell, play a full run and check the **SDK v1 Bridge Events** log shows \`sdk.initialize\`, \`game.ready\`, \`game.start\`, and \`game.over\`; click **Pause** (the game must freeze), **Resume**, and **Mute** (all sound stops). Fix every \`jumby validate\` issue; codes and fixes are in the [CLI guide](${md("cli")}).
 
+Test both ad outcomes in the emulator: skipping a rewarded ad grants nothing; completing it preserves the score and clears the danger once per run. Check that the third fresh restart pauses for a commercial request and plays afterward. Copy a challenge link after a fail and open it in the hosted player to confirm the target appears.
+
 MCP route: call \`validate_game\` with the same \`files\` you will publish and fix every error.
 
 ## 6. Publish
@@ -90,16 +95,15 @@ MCP route:
 
 Then open the game's page on ${SHELL_ORIGIN}, confirm it gets past the splash and plays, and report the URL. If it hangs on the splash, the \`gameId\` or \`shellOrigin\` is wrong.
 
-## 7. Optional features
+## 7. Conditional features: use only when the game calls for them
 
-- Levels and the \`"progression": "levels"\` contract: ${md("levels")}
-- Leaderboards: ${md("leaderboards")}
-- Saves and coins: ${md("saves-and-economy")}
-- Rewarded ads: ${md("rewarded-ads")}
-- Real-time multiplayer: ${md("multiplayer")}
-- Custom loading screens and the splash handoff: ${md("loading-and-splash")}
-- Every SDK method and error code: ${md("game-sdk")}
-- Everything in one file: ${new URL("/llms-full.txt", site).href}
+- **Levels:** for persistent stages, progression, or daily challenges, set \`"progression": "levels"\` in \`jumby.config.json\`. Use \`jumby.levels.configure(options?: LevelsOptions): void\`, then \`jumby.levels.current(): Promise<string | undefined>\`, \`jumby.levels.start(id: string): Promise<LevelRecord>\`, \`jumby.levels.complete(id: string, metrics?: LevelMetrics): Promise<LevelRecord>\`, and \`jumby.levels.fail(id: string): Promise<void>\`. See the [levels guide](${md("levels")}) for checkpoints, streaks, hints, and skips.
+- **Economy:** for persistent currency, inventory, or a shop, use \`jumby.economy.getState(): Promise<EconomyState>\`, \`jumby.economy.setState(value: EconomyState): Promise<void>\`, \`jumby.economy.changeCurrency(currency: string, delta: number): Promise<number>\`, and \`jumby.economy.purchaseItem(options: PurchaseItemOptions): Promise<boolean>\`. Purchase options are \`{ itemId: string; currency: string; price: number; quantity?: number }\`; grant the item only if the call returns true. See [saves and economy](${md("saves-and-economy")}).
+- **Leaderboards:** only for games that need ranked competition and have a configured board. Use \`jumby.leaderboards.submitScore(leaderboardId: string, score: number, periodKey?: string): Promise<boolean>\`, \`jumby.leaderboards.getTopScores(leaderboardId: string, options?: Omit<LeaderboardQuery, "leaderboardId"> & { limit?: number }): Promise<LeaderboardEntry[]>\`, and \`jumby.leaderboards.getPlayerRank(leaderboardId: string, periodKey?: string): Promise<LeaderboardEntry | null>\`. See the [leaderboards guide](${md("leaderboards")}).
+- **Loading progress:** if assets require a measurable load, use \`jumby.loadingStart(): void\`, then \`jumby.loadingProgress(progress: number): void\` with real progress from 0 to 1, then \`jumby.loadingFinished(): void\`. Call \`ready()\` after loading for the platform-only splash, or once your own loading screen is visible for an early handoff. See [loading and splash](${md("loading-and-splash")}).
+- **Multiplayer:** only for real-time shared play. Use \`jumby.multiplayer.createRoom(options?: MultiplayerCreateRoomOptions): Promise<MultiplayerRoom | null>\`, \`jumby.multiplayer.joinRoom(codeOrRoomId: string): Promise<MultiplayerRoom | null>\`, \`jumby.multiplayer.quickMatch(options?: MultiplayerQuickMatchOptions): Promise<MultiplayerRoom | null>\`, or \`jumby.multiplayer.listRooms(): Promise<MultiplayerRoomListing[]>\`. Handle unavailable rooms and call \`room.leave(): void\` when leaving. See the [multiplayer guide](${md("multiplayer")}) for room state and messaging.
+
+For more, see the [rewarded ads guide](${md("rewarded-ads")}), the [full SDK reference](${md("game-sdk")}), or [all guides in one file](${new URL("/llms-full.txt", site).href}).
 `;
 };
 
