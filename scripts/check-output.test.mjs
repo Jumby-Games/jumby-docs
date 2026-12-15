@@ -164,3 +164,10 @@ test("Quickstart has a copyable prompt and the three stack tabs export as labele
     assert.ok(afterLabel?.trimStart().startsWith("```js"), label);
   }
 });
+
+test("plain-text and Markdown exports are served as UTF-8", async () => {
+  const headers = await readFile(new URL("_headers", dist), "utf8");
+  for (const route of ["/markdown/*", "/llms.txt", "/llms-full.txt"]) {
+    assert.match(headers, new RegExp(`^${route.replace(/[.*]/g, "\\$&")}\n  Content-Type: text/[a-z]+; charset=utf-8$`, "m"), route);
+  }
+});
