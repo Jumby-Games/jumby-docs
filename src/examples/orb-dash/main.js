@@ -53,6 +53,13 @@ function syncActions() {
   shareButton.disabled = adPending || sharePending;
 }
 
+function endRun() {
+  if (phase !== "playing" && phase !== "failed") return;
+  phase = "over";
+  jumby.over();
+  syncActions();
+}
+
 async function runAd(show) {
   adPending = true;
   syncAudio();
@@ -72,7 +79,7 @@ function play() {
   if (phase === "playing" || shellPaused || adPending) return;
   audio ??= new AudioContext();
   syncAudio();
-  if (phase === "failed") jumby.over();
+  if (phase === "failed") endRun();
   continued = false;
   hazards = []; score = 0; spawnIn = 0; phase = "playing";
   syncActions();
@@ -90,11 +97,14 @@ function play() {
 
 function fail() {
   const canContinue = !continued && jumby.ads.isAvailable("rewarded");
-  phase = canContinue ? "failed" : "over";
-  if (!canContinue) jumby.over();
   actionStatus.textContent = "";
   shareUrl.hidden = true;
-  syncActions();
+  if (canContinue) {
+    phase = "failed";
+    syncActions();
+  } else {
+    endRun();
+  }
   beep(110, 400);
   const final = Math.floor(score);
   if (final > best) {
@@ -105,8 +115,10 @@ function fail() {
 
 async function continueRun() {
   if (phase !== "failed" || shellPaused || adPending) return;
-  if (!(await runAd(() => jumby.ads.showRewarded({ placement: "continue" })))) {
-    actionStatus.textContent = "Ad not completed. You can still restart.";
+  const completed = await runAd(() => jumby.ads.showRewarded({ placement: "continue" }));
+  if (phase !== "failed") return;
+  if (!completed) {
+    endRun();
     return;
   }
   continued = true;
@@ -200,6 +212,9 @@ if (typeof saved === "number") best = saved;
 canvas.addEventListener("click", play);
 continueButton.addEventListener("click", continueRun);
 shareButton.addEventListener("click", shareChallenge);
+addEventListener("pagehide", () => {
+  if (phase === "failed") endRun();
+});
 canvas.addEventListener("pointerdown", (e) => {
   player.targetX = e.offsetX / canvas.clientWidth;
 });
