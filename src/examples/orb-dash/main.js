@@ -7,8 +7,17 @@ const SHELL_ORIGIN = LOCAL && document.referrer
 
 const canvas = document.querySelector("#game");
 const ctx = canvas.getContext("2d");
-let phase = "title"; // title | playing | over
+const actions = document.querySelector("#actions");
+const continueButton = document.querySelector("#continue");
+const shareButton = document.querySelector("#share");
+const actionStatus = document.querySelector("#action-status");
+const shareUrl = document.querySelector("#share-url");
+const COMMERCIAL_EVERY = 3;
+const CHALLENGE_PARAM = "challengeScore";
+let phase = "title"; // title | playing | failed | over
 let started = false, shellPaused = false, muted = false, audio;
+let adPending = false, sharePending = false, continued = false, restarts = 0;
+let challengeScore;
 let best = 0, score = 0, spawnIn = 0, hazards = [];
 const player = { x: 0.5, y: 0.85, targetX: 0.5 };
 
@@ -21,7 +30,7 @@ addEventListener("resize", resize);
 resize();
 
 function beep(freq, ms) {
-  if (!audio || muted) return;
+  if (!audio || shellPaused || muted || adPending) return;
   const osc = audio.createOscillator(), gain = audio.createGain();
   osc.frequency.value = freq;
   gain.gain.setValueAtTime(0.15, audio.currentTime);
@@ -31,28 +40,108 @@ function beep(freq, ms) {
   osc.stop(audio.currentTime + ms / 1000);
 }
 
-function play() {
-  audio ??= new AudioContext();
-  audio.resume();
-  hazards = []; score = 0; spawnIn = 0; phase = "playing";
-  if (started) jumby.restart();
-  else { started = true; jumby.start(); }
+function syncAudio() {
+  if (!audio) return;
+  if (shellPaused || muted || adPending) audio.suspend();
+  else audio.resume();
 }
 
-async function gameOver() {
-  phase = "over";
-  jumby.over();
+function syncActions() {
+  actions.hidden = phase !== "failed" && phase !== "over";
+  continueButton.hidden = phase !== "failed";
+  continueButton.disabled = shellPaused || adPending;
+  shareButton.disabled = adPending || sharePending;
+}
+
+async function runAd(show) {
+  adPending = true;
+  syncAudio();
+  syncActions();
+  try {
+    return (await show()).completed;
+  } catch {
+    return false;
+  } finally {
+    adPending = false;
+    syncAudio();
+    syncActions();
+  }
+}
+
+function play() {
+  if (phase === "playing" || shellPaused || adPending) return;
+  audio ??= new AudioContext();
+  syncAudio();
+  if (phase === "failed") jumby.over();
+  continued = false;
+  hazards = []; score = 0; spawnIn = 0; phase = "playing";
+  syncActions();
+  if (started) {
+    jumby.restart();
+    restarts++;
+    if (restarts % COMMERCIAL_EVERY === 0 && jumby.ads.isAvailable("commercial")) {
+      void runAd(() => jumby.ads.showCommercial());
+    }
+  } else {
+    started = true;
+    jumby.start();
+  }
+}
+
+function fail() {
+  const canContinue = !continued && jumby.ads.isAvailable("rewarded");
+  phase = canContinue ? "failed" : "over";
+  if (!canContinue) jumby.over();
+  actionStatus.textContent = "";
+  shareUrl.hidden = true;
+  syncActions();
   beep(110, 400);
   const final = Math.floor(score);
   if (final > best) {
     best = final;
-    await jumby.save.set("best", best).catch(() => {});
+    jumby.save.set("best", best).catch(() => {});
   }
-  jumby.leaderboards.submitScore("high_scores", final).catch(() => {});
+}
+
+async function continueRun() {
+  if (phase !== "failed" || shellPaused || adPending) return;
+  if (!(await runAd(() => jumby.ads.showRewarded({ placement: "continue" })))) {
+    actionStatus.textContent = "Ad not completed. You can still restart.";
+    return;
+  }
+  continued = true;
+  hazards = [];
+  spawnIn = 0;
+  phase = "playing";
+  syncActions();
+}
+
+async function shareChallenge() {
+  if (actions.hidden || adPending || sharePending) return;
+  const final = Math.floor(score);
+  sharePending = true;
+  syncActions();
+  const url = await jumby.share.createUrl({ [CHALLENGE_PARAM]: String(final) }).catch(() => null);
+  sharePending = false;
+  syncActions();
+  if (actions.hidden || Math.floor(score) !== final) return;
+  actionStatus.textContent = url ? `Copy the link and challenge a friend to beat ${final}.` : "Sharing is unavailable.";
+  shareUrl.hidden = !url;
+  if (url) {
+    shareUrl.value = url;
+    shareUrl.select();
+  }
+}
+
+async function readChallenge() {
+  const raw = await jumby.share.getParam(CHALLENGE_PARAM).catch(() => null);
+  if (raw === null || !/^\d+$/.test(raw)) return;
+  const target = Number(raw);
+  if (Number.isSafeInteger(target)) challengeScore = target;
 }
 
 function update(dt) {
-  if (phase !== "playing" || shellPaused) return;
+  if (phase !== "playing" || shellPaused || adPending) return;
   score += dt * 10;
   player.x += (player.targetX - player.x) * Math.min(1, dt * 12);
   if ((spawnIn -= dt) <= 0) {
@@ -62,7 +151,7 @@ function update(dt) {
   const aspect = canvas.width / canvas.height;
   for (const h of hazards) {
     h.y += h.v * dt;
-    if (Math.hypot((h.x - player.x) * aspect, h.y - player.y) < h.r + 0.03) return void gameOver();
+    if (Math.hypot((h.x - player.x) * aspect, h.y - player.y) < h.r + 0.03) return fail();
   }
   const before = hazards.length;
   hazards = hazards.filter((h) => h.y < 1.1);
@@ -83,11 +172,14 @@ function draw() {
   ctx.textAlign = "center";
   ctx.font = `700 ${Math.round(h * 0.04)}px system-ui, sans-serif`;
   ctx.fillText(`Score ${Math.floor(score)}  Best ${best}`, w / 2, h * 0.08);
+  if (challengeScore !== undefined) {
+    ctx.fillText(Math.floor(score) > challengeScore ? "Challenge beaten!" : `Challenge: beat ${challengeScore}`, w / 2, h * 0.14);
+  }
   if (phase !== "playing") {
     ctx.font = `800 ${Math.round(h * 0.07)}px system-ui, sans-serif`;
     ctx.fillText(phase === "title" ? "Orb Dash" : "Game over", w / 2, h * 0.42);
     ctx.font = `600 ${Math.round(h * 0.035)}px system-ui, sans-serif`;
-    ctx.fillText("Tap or press Space to play", w / 2, h * 0.52);
+    ctx.fillText(phase === "title" ? "Tap or press Space to play" : "Tap or press Space to restart", w / 2, h * 0.52);
   }
 }
 
@@ -99,15 +191,15 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-jumby.on("game.pause", () => { shellPaused = true; audio?.suspend(); });
-jumby.on("game.resume", () => { shellPaused = false; audio?.resume(); });
-jumby.on("game.audioMute", ({ muted: m }) => { muted = m; });
+jumby.on("game.pause", () => { shellPaused = true; syncAudio(); syncActions(); });
+jumby.on("game.resume", () => { shellPaused = false; syncAudio(); syncActions(); });
+jumby.on("game.audioMute", ({ muted: m }) => { muted = m; syncAudio(); });
 await jumby.initialize({ gameId: GAME_ID, shellOrigin: SHELL_ORIGIN });
 const saved = await jumby.save.get("best").catch(() => undefined);
 if (typeof saved === "number") best = saved;
-canvas.addEventListener("click", () => {
-  if (phase !== "playing") play();
-});
+canvas.addEventListener("click", play);
+continueButton.addEventListener("click", continueRun);
+shareButton.addEventListener("click", shareChallenge);
 canvas.addEventListener("pointerdown", (e) => {
   player.targetX = e.offsetX / canvas.clientWidth;
 });
@@ -115,10 +207,12 @@ canvas.addEventListener("pointermove", (e) => {
   if (e.pointerType !== "mouse" || e.buttons) player.targetX = e.offsetX / canvas.clientWidth;
 });
 addEventListener("keydown", (e) => {
+  if (e.target.closest?.("button, input")) return;
   if (e.code === "ArrowLeft") player.targetX = Math.max(0, player.targetX - 0.1);
   if (e.code === "ArrowRight") player.targetX = Math.min(1, player.targetX + 0.1);
-  if ((e.code === "Space" || e.code === "Enter") && phase !== "playing") play();
+  if (e.code === "Space" || e.code === "Enter") play();
 });
 draw();
 requestAnimationFrame(frame);
 jumby.ready();
+void readChallenge();
