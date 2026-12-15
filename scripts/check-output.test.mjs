@@ -13,6 +13,7 @@ const docs = [
   "player-integration",
   "loading-and-splash",
   "saves-and-economy",
+  "levels",
   "leaderboards",
   "rewarded-ads",
   "multiplayer",
@@ -112,6 +113,16 @@ test("docs lead with a snippet and end with one next step", async () => {
       assert.ok((words.match(/[.!?](?=\s+[A-Z]|$)/g) ?? []).length <= 2, slug + ": " + line);
     }
   }
+});
+
+test("Levels links to the CLI progression contract in the Markdown exports", async () => {
+  for (const slug of ["levels", "game-sdk"]) {
+    const markdown = await readFile(new URL(`markdown/${slug}.md`, dist), "utf8");
+    assert.match(markdown, /`"progression": "levels"`/);
+    assert.match(markdown, /\]\(\/cli\/#progression-validation\)/);
+  }
+  const cli = await readFile(new URL("markdown/cli.md", dist), "utf8");
+  assert.match(cli, /\| `SDK_LEVELS_MISSING` \| `jumby validate` reports an error/);
 });
 
 test("Quickstart has a copyable prompt and the three stack tabs export as labeled code", async () => {

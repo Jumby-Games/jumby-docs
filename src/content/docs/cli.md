@@ -48,6 +48,13 @@ npm install -g @jumby/cli
 | Upload | Signed R2 artifact URLs with ZIP fallback; dry run does not upload. |
 | Release | Immutable; status includes `uploaded`, `validating`, `published`. No server-side container validation dependency. |
 
+## Progression validation
+
+| Topic | Contract |
+| --- | --- |
+| `progression` | Optional top-level field in `jumby.config.json` in CLI builds with progression support. Accepted values are `"none"` and `"levels"`; omitting the field leaves the check off, like `"none"`. |
+| `SDK_LEVELS_MISSING` | `jumby validate` reports an error if `"progression": "levels"` is set and its static scan finds no recognized `jumby.levels` method call in `src/` or the configured build output. |
+
 ## Splash configuration
 
 | Topic | Contract |

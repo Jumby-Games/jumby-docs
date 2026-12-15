@@ -30,6 +30,7 @@ jumby dev
 - [Player integration](/player-integration/)
 - [Loading screens & splash](/loading-and-splash/)
 - [Saves & economy](/saves-and-economy/)
+- [Levels](/levels/)
 - [Leaderboards](/leaderboards/)
 - [Rewarded ads](/rewarded-ads/)
 - [Multiplayer](/multiplayer/)
