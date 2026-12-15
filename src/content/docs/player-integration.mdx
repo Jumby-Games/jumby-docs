@@ -9,7 +9,7 @@ import { Tabs, TabItem } from "@astrojs/starlight/components";
 <TabItem label="Vanilla JS">
 
 ```js
-import jumby from "@jumby/game-sdk";
+const jumby = window.JumbySDK;
 let paused = false;
 const audio = new AudioContext();
 const gain = audio.createGain();
@@ -57,7 +57,9 @@ jumby.ready();
 </TabItem>
 </Tabs>
 
-Install your engine and `@jumby/game-sdk`; use the assigned game ID, set `SHELL_ORIGIN` to `https://jumby-web.spryntworks-support.workers.dev` (or the local shell origin under `jumby dev`), and connect your own scene and audio. Call `jumby.start()` from the game's Start handler and apply shell mute to your audio bus (Three.js rendering itself has no audio).
+Load the hosted SDK for Vanilla JS as shown in the [shared recipe](/llms.txt), or install your engine and `@jumby/game-sdk` for the engine examples. Use the assigned game ID, set `SHELL_ORIGIN` to `https://jumby-web.spryntworks-support.workers.dev` (or the local shell origin under `jumby dev`), and connect your own scene and audio.
+
+Call `jumby.start()` from the game's Start handler and apply shell mute to your audio bus (Three.js rendering itself has no audio).
 
 ## Web Audio does not play
 

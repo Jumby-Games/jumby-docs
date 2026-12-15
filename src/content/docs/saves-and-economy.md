@@ -19,6 +19,8 @@ if (typeof prior.day !== "number" || prior.day < day) {
 
 Run after initialization, one check-in at a time; catch failures so players can retry. UTC days are not a trusted clock or an atomic reward claim.
 
+In TypeScript, `await jumby.save.get<number>("best")` returns `number | undefined` with [SDK PR #7](https://github.com/Jumby-Games/jumby-sdk/pull/7) or newer. This is a type assertion, not runtime validation; keep checking values when the stored shape may differ.
+
 ## Economy
 
 Update the inventory UI only if `jumby.economy.purchaseItem({ itemId: "shield", currency: "coins", price: 10 })` returns true.

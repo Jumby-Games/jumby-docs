@@ -1,5 +1,5 @@
 const jumby = window.JumbySDK;
-const GAME_ID = "YOUR_GAME_UUID";
+const GAME_ID = window.JumbyGameId;
 const LOCAL = ["localhost", "127.0.0.1"].includes(location.hostname);
 const SHELL_ORIGIN = LOCAL && document.referrer
   ? new URL(document.referrer).origin
@@ -50,19 +50,6 @@ async function gameOver() {
   }
   jumby.leaderboards.submitScore("high_scores", final).catch(() => {});
 }
-
-canvas.addEventListener("pointerdown", (e) => {
-  if (phase !== "playing") play();
-  player.targetX = e.offsetX / canvas.clientWidth;
-});
-canvas.addEventListener("pointermove", (e) => {
-  if (e.pointerType !== "mouse" || e.buttons) player.targetX = e.offsetX / canvas.clientWidth;
-});
-addEventListener("keydown", (e) => {
-  if (e.code === "ArrowLeft") player.targetX = Math.max(0, player.targetX - 0.1);
-  if (e.code === "ArrowRight") player.targetX = Math.min(1, player.targetX + 0.1);
-  if ((e.code === "Space" || e.code === "Enter") && phase !== "playing") play();
-});
 
 function update(dt) {
   if (phase !== "playing" || shellPaused) return;
@@ -118,5 +105,20 @@ jumby.on("game.audioMute", ({ muted: m }) => { muted = m; });
 await jumby.initialize({ gameId: GAME_ID, shellOrigin: SHELL_ORIGIN });
 const saved = await jumby.save.get("best").catch(() => undefined);
 if (typeof saved === "number") best = saved;
+canvas.addEventListener("click", () => {
+  if (phase !== "playing") play();
+});
+canvas.addEventListener("pointerdown", (e) => {
+  player.targetX = e.offsetX / canvas.clientWidth;
+});
+canvas.addEventListener("pointermove", (e) => {
+  if (e.pointerType !== "mouse" || e.buttons) player.targetX = e.offsetX / canvas.clientWidth;
+});
+addEventListener("keydown", (e) => {
+  if (e.code === "ArrowLeft") player.targetX = Math.max(0, player.targetX - 0.1);
+  if (e.code === "ArrowRight") player.targetX = Math.min(1, player.targetX + 0.1);
+  if ((e.code === "Space" || e.code === "Enter") && phase !== "playing") play();
+});
+draw();
 requestAnimationFrame(frame);
 jumby.ready();

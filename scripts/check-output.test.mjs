@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { test } from "node:test";
+import { runInNewContext } from "node:vm";
 import { exportMarkdown } from "../src/export-markdown.mjs";
 
 const source = new URL("../src/content/docs/", import.meta.url);
@@ -58,6 +59,14 @@ test("the landing page renders the Jumby hero and links to the guides", async ()
   }
 });
 
+test("static text exports declare UTF-8 in the deployed headers", async () => {
+  const headers = await readFile(new URL("_headers", dist), "utf8");
+  const rules = headers.trimEnd().split(/\n\s*\n/);
+  for (const path of ["/llms.txt", "/llms-full.txt"]) {
+    assert.ok(rules.includes(`${path}\n  Content-Type: text/plain; charset=utf-8`), path);
+  }
+});
+
 test("llms-full.txt concatenates every guide without YAML front matter", async () => {
   const sections = [];
   const files = (await readdir(source)).filter((file) => /\.mdx?$/.test(file));
@@ -82,8 +91,15 @@ test("llms.txt indexes clean Markdown exports for every guide", async () => {
   const reference = await readFile(new URL("../src/examples/orb-dash/main.js", import.meta.url), "utf8");
   assert.ok(index.startsWith("# Jumby: build and publish a browser game\n"));
   assert.ok(index.includes("```js\n" + reference.trimEnd() + "\n```"));
-  for (const term of ["jumby.initialize({ gameId: GAME_ID, shellOrigin: SHELL_ORIGIN })", "jumby validate --strict", "jumby publish --draft", "publish_game", "INCOMPATIBLE_GAME"]) {
+  for (const term of ["jumby.initialize({ gameId: GAME_ID, shellOrigin: SHELL_ORIGIN })", 'jumby init my-game --yes --name "My Game"', "game/jumby-game-id.js", "resolveJsonModule: true", "jumby.save.get<T>(key)", "jumby validate --strict", "jumby publish", "publish_game", "INCOMPATIBLE_GAME"]) {
     assert.ok(index.includes(term), term);
+  }
+  assert.match(index, /<script src="\.\/jumby-game-id\.js"><\/script>\s*<script type="module" src="\.\/main\.js">/);
+  const guides = await Promise.all(["quickstart", "cli"].map((slug) =>
+    readFile(new URL(`markdown/${slug}.md`, dist), "utf8")));
+  for (const page of [index, ...guides]) {
+    assert.doesNotMatch(page, /jumby publish --draft|git clone https:\/\/github\.com\/Jumby-Games\/jumby-sdk/);
+    assert.match(page, /jumby init my-game --yes --name "My Game"/);
   }
   assert.ok(index.indexOf("## Documentation") > index.indexOf("## 6. Publish"));
   assert.deepEqual(
@@ -100,6 +116,37 @@ test("llms.txt indexes clean Markdown exports for every guide", async () => {
     const exported = await readFile(new URL(`markdown/${name}`, dist), "utf8");
     assert.equal(exported, exportMarkdown(original), file);
   }
+});
+
+test("Orb Dash can start from a synthetic click without a pointer event", async () => {
+  const reference = await readFile(new URL("../src/examples/orb-dash/main.js", import.meta.url), "utf8");
+  const canvas = new EventTarget();
+  const events = [];
+  const jumby = {
+    initialize({ gameId }) { events.push(gameId); },
+    on() {},
+    save: { get: async () => undefined },
+    ready() { events.push("ready"); },
+    start() { events.push("start"); },
+  };
+  Object.assign(canvas, {
+    clientWidth: 300,
+    clientHeight: 300,
+    getContext: () => ({ fillRect() {}, beginPath() {}, arc() {}, fill() {}, fillText() {} }),
+  });
+  await runInNewContext(`(async () => { ${reference} })()`, {
+    window: { JumbySDK: jumby, JumbyGameId: "my-game" },
+    location: { hostname: "127.0.0.1" },
+    document: { querySelector: () => canvas, referrer: "" },
+    devicePixelRatio: 1,
+    addEventListener() {},
+    requestAnimationFrame() {},
+    performance,
+    AudioContext: class { resume() {} },
+  });
+  canvas.dispatchEvent(new Event("click"));
+  canvas.dispatchEvent(new Event("click"));
+  assert.deepEqual(events, ["my-game", "ready", "start"]);
 });
 
 test("docs lead with a snippet and end with one next step", async () => {

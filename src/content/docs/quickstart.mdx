@@ -9,12 +9,11 @@ import CopyPrompt from "../../components/CopyPrompt.astro";
 
 ```text
 Build and publish a complete, playable browser game for Jumby: <describe your game, or pick a small arcade idea and tell me what you chose>.
-Before writing code, read https://jumby-docs.spryntworks-support.workers.dev/llms.txt end to end and follow its recipe exactly; fetch the linked Markdown guides for any feature you add.
+Before writing code, read https://jumby-docs.spryntworks-support.workers.dev/llms.txt end to end and fetch the linked guides for any feature you add. Use its plain HTML and JavaScript recipe with the hosted SDK for either route; don't add a build step.
 Start from its Orb Dash reference game: keep the SDK wiring, replace the gameplay and art. Ship a title screen, core loop, scoring, a fail or win state, instant restart, keyboard and touch controls, and sound.
 SDK rules: initialize({ gameId, shellOrigin }) first, ready() after the first frame, start() on first play, over() when a run ends, restart() on replay; game.pause must freeze play and audio, game.audioMute must silence it.
-Use the Jumby MCP tools if they are connected; otherwise take the CLI route from llms.txt (install from source, jumby init, jumby dev).
-Test before publishing: play a full run in the jumby dev shell and fix every jumby validate --strict issue, or fix every validate_game error.
-Get the real game ID into the build first (create_game, Studio, or jumby publish --draft), and ask me to approve jumby login if it is needed.
+Use the Jumby MCP tools if connected (create_game for the UUID); otherwise use jumby init and edit the game/ files. Keep jumby-game-id.js so jumby publish can write the assigned UUID; ask me to approve jumby login if needed.
+Test before publishing: play a full run in the jumby dev shell and fix every jumby validate --strict issue, or fix every validate_game error. Keep click as well as drag and keyboard controls.
 Publish, open the live game page, and confirm it gets past the splash and plays.
 Reply with the play URL, the controls, and anything you could not verify.
 ```
@@ -25,53 +24,31 @@ Replace the text in angle brackets with your idea, paste the prompt into your co
 
 ## What the agent does
 
-1. Picks a route: the [MCP tools](/mcp/) with no installs, or the [CLI](/cli/) in a local Vite and TypeScript project.
-2. Builds the game from the [Orb Dash reference](/llms.txt) and wires the SDK lifecycle, pause, and mute.
-3. Plays it in the local player shell and fixes every validation issue.
-4. Puts the assigned game ID in the build, publishes, and checks the live page.
+1. Picks a publishing route: the [MCP tools](/mcp/) with no installs, or the [CLI](/cli/) for a local project.
+2. Uses the same [Orb Dash reference](/llms.txt) on both routes: plain HTML and JavaScript with the hosted SDK.
+3. Plays a full run in the local shell if using the CLI, and fixes every validation issue before publishing.
+4. Publishes and checks that the live game gets past the splash and plays.
 
 ## Do it yourself with the CLI
 
-`@jumby/cli` and `@jumby/game-sdk` are not on npm yet, so install them from source with Node 20 or later:
+Follow the [CLI installation instructions](/cli/), then scaffold a game:
 
 ```sh
-git clone https://github.com/Jumby-Games/jumby-sdk
-(cd jumby-sdk && npx -y pnpm@9 install --frozen-lockfile && npx -y pnpm@9 build)
-git clone https://github.com/Jumby-Games/jumby-cli
-(cd jumby-cli && npm ci && npm run build && npm link)
-jumby init my-game --yes --name "My Game" --sdk-path ./jumby-sdk/packages/game-sdk
+jumby init my-game --yes --name "My Game"
 cd my-game
 jumby dev
 ```
 
-Open `http://127.0.0.1:4173` to play inside the local player shell and watch the SDK bridge log. Replace the placeholder in `src/main.ts` with your game.
+Start with the [Orb Dash files](/llms.txt) in `game/` and keep the scaffold's `game/jumby-game-id.js`. Open `http://127.0.0.1:4173` to play inside the local player shell and watch the SDK bridge log.
 
-## Wire the SDK
-
-```ts
-import { jumby } from "@jumby/game-sdk";
-
-jumby.on("game.pause", () => pauseGame());
-jumby.on("game.resume", () => resumeGame());
-jumby.on("game.audioMute", ({ muted }) => setMuted(muted));
-await jumby.initialize({ gameId: GAME_ID, shellOrigin: SHELL_ORIGIN });
-jumby.ready(); // first frame drawn, title screen accepts input
-// Play button: jumby.start() the first time, jumby.restart() after that
-// Run ends: jumby.over()
-```
-
-Use the game's assigned UUID as `GAME_ID`; the live player rejects any other ID. Set `SHELL_ORIGIN` to `https://jumby-web.spryntworks-support.workers.dev` for the live player and to the local shell's origin under `jumby dev`.
-
-## Build and publish
+## Validate and publish
 
 ```sh
-jumby build
 jumby validate --strict
 jumby login
-jumby publish --draft   # first time only: creates the game and writes gameId
 jumby publish
 ```
 
-Skip the draft step if you already copied `gameId` from [Studio](/publishing/#studio-and-game-metadata) into `jumby.config.json`. The final publish prints the play URL.
+There is no game build step. On the first publish, if `gameId` is missing, the CLI saves the assigned UUID to `jumby.config.json` before any build, updates `game/jumby-game-id.js`, and prints the play URL after uploading.
 
 **Next step:** [Test in the Jumby player](/player-integration/).

@@ -4,39 +4,37 @@ description: Install @jumby/cli from source and use it to initialize, run, valid
 ---
 
 ```sh
-git clone https://github.com/Jumby-Games/jumby-sdk
-(cd jumby-sdk && npx -y pnpm@9 install --frozen-lockfile && npx -y pnpm@9 build)
 git clone https://github.com/Jumby-Games/jumby-cli
 (cd jumby-cli && npm ci && npm run build && npm link)
-jumby init my-game --yes --sdk-path ./jumby-sdk/packages/game-sdk
+jumby init my-game --yes --name "My Game"
 ```
 
 | Topic | Contract |
 | --- | --- |
-| Install | The CLI requires Node.js 20 or later. `@jumby/cli` and `@jumby/game-sdk` are not on npm yet: build both from source as above and pass `--sdk-path` (or set `JUMBY_SDK_PATH`) to `jumby init`. |
+| Install | The CLI requires Node.js 20 or later and is built from source. Only opt-in templates that use npm imports need a local SDK package. |
 | Working directory | Run project commands from the project's root directory. |
 | Command | Purpose |
 | --- | --- |
 | `jumby login` | Sign in to Jumby for authenticated operations. |
 | `jumby logout` | Sign out of the CLI. |
 | `jumby whoami` | Check which account the CLI is using. |
-| `jumby init my-game` | Create a game project with the SDK and Jumby configuration. |
+| `jumby init my-game` | Scaffold plain HTML and JavaScript in `game/` with the hosted SDK and no game dependencies or build step. |
 | `jumby init` | Add Jumby configuration and the SDK to an existing project without touching its game code. |
 | `jumby dev` | Start the game dev server and v1 shell emulator. Use `--no-shell` for standalone mode. |
 | `jumby validate` | Inspect SDK wiring, project configuration, entry point, assets, output, and file limits. It does not exercise the v1 handshake. |
-| `jumby build` | Produce the configured production browser build. |
-| `jumby publish` | Validate, build, and upload a release as an authenticated creator. For plain HTML and JavaScript without a build step, see [MCP publishing](/mcp/#publish-plain-html-and-javascript). |
+| `jumby build` | Run the configured build command when there is one; for a static game, check the existing output files. |
+| `jumby publish` | If needed, create the game and write its `gameId` to `jumby.config.json` before building. The CLI updates the static scaffold's `game/jumby-game-id.js` before upload, then prints the play URL. |
 
 ## Scaffold options
 
-- The default scaffold is minimal Vite and TypeScript, with no rendering engine selected.
+- The default scaffold loads the hosted `jumby-sdk.global.js` as `window.JumbySDK`; there is no SDK clone or package install. Start with the [Orb Dash reference](/llms.txt) and keep `game/jumby-game-id.js` so the CLI can update the ID.
 - For non-interactive use, `jumby init` supports `--yes` and `--name`.
-- `--template` accepts `minimal`, `react`, `phaser`, `pixi`, `three`, and `multiplayer`. The default scaffold uses the v1 SDK singleton, lifecycle methods, and shell event handlers.
+- Opt into Vite and TypeScript with `--template minimal`, `react`, `phaser`, `pixi`, `three`, or `multiplayer`. These templates set `"resolveJsonModule": true` and import `jumby.config.json` to read `gameId`. While the SDK is not on npm, [build it from source](https://github.com/Jumby-Games/jumby-sdk) and pass `--sdk-path` (or set `JUMBY_SDK_PATH`) for these templates only.
 
 ## Test and validate v1
 
 - The local emulator supports the v1 handshake, lifecycle, pause/resume/mute, and simulated feature responses. Verify hosted loading, ads, and mobile behavior separately.
-- Run `jumby build` before `jumby validate` when checking production output. Use `jumby validate --skip-build-check` for an early source/config check, `--strict` to treat warnings as errors, or `--json` for a structured report.
+- Run `jumby validate --strict` directly for static games. For a project with a build command, run `jumby build` first to check production output. Use `--skip-build-check` for an early source/config check or `--json` for a structured report.
 - CLI builds with [splash theme support](/loading-and-splash/#splash-theme) validate the optional `splash` object in `jumby.config.json` and sync it to the game during `jumby publish`.
 - The source scan recognizes v1 calls such as `jumby.ready()` and the namespaced shell events. A passing scan does not exercise the bridge.
 - Use `jumby publish --dry-run` to build, validate, and package without uploading.
@@ -45,8 +43,8 @@ jumby init my-game --yes --sdk-path ./jumby-sdk/packages/game-sdk
 
 | Item | Requirement |
 | --- | --- |
-| Manifest | `schemaVersion: 1`, `name`, `slug`, `engine`, `entry`, `sdk: { package, version }`, `build: { command, output }`; add assigned `gameId` for production. |
-| Build | Valid HTML inside output; bundle required assets with release-relative paths. Use SDK v1 and the assigned ID, not the slug. |
+| Manifest | `schemaVersion: 1`, `name`, `slug`, `engine`, `entry`, `sdk: { package, version }`, `build: { command, output }`. For the default static scaffold, `build.command` is `null` and `build.output` is `"game"`. |
+| Release files | Valid HTML inside the configured output directory; include required assets with release-relative paths. Use SDK v1 and the assigned game ID, not the slug. |
 | Cover | JPEG, PNG or WebP; max 5 MiB; square recommended, not required. |
 | Listing | Description up to 1,000 characters; up to 10 tags of 24 characters each. |
 | Upload | Signed R2 artifact URLs with ZIP fallback; dry run does not upload. |

@@ -114,7 +114,7 @@ jumby.on("game.audioMute", ({ muted }) => onAudioMute(muted));
 
 | Method | Returns |
 | --- | --- |
-| `jumby.save.get(key: string)` | `Promise<JsonValue \| undefined>`; missing keys return `undefined`. |
+| `jumby.save.get<T = JsonValue>(key: string)` | `Promise<T \| undefined>`; missing keys return `undefined`. The optional type argument is available with [SDK PR #7](https://github.com/Jumby-Games/jumby-sdk/pull/7) or newer. |
 | `jumby.save.set(key: string, value: JsonValue)` | `Promise<void>` |
 | `jumby.save.delete(key: string)` | `Promise<void>` |
 | `jumby.save.getAll()` | `Promise<Record<string, JsonValue>>` |
