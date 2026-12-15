@@ -1,0 +1,122 @@
+---
+title: MCP tools
+description: Connect an AI client to Jumby, publish browser games, and inspect player telemetry.
+---
+
+import { Tabs, TabItem } from "@astrojs/starlight/components";
+
+<Tabs>
+<TabItem label="Claude Desktop">
+
+```text
+https://jumby-mcp.spryntworks-support.workers.dev/mcp
+```
+
+In **Customize → Connectors**, add a custom connector named Jumby with this URL, then select **Connect**.
+
+</TabItem>
+<TabItem label="Cursor">
+
+```json
+{
+  "mcpServers": {
+    "jumby": { "url": "https://jumby-mcp.spryntworks-support.workers.dev/mcp" }
+  }
+}
+```
+
+Add this to `.cursor/mcp.json` for the project, then connect Jumby from Cursor's MCP settings.
+
+</TabItem>
+<TabItem label="Claude Code">
+
+```sh
+claude mcp add --transport http jumby https://jumby-mcp.spryntworks-support.workers.dev/mcp
+```
+
+In Claude Code, run `/mcp`, select Jumby, and authenticate.
+
+</TabItem>
+</Tabs>
+
+Sign in when the client opens Studio at `/studio/mcp`, review the requested permissions, and approve to return to the client. No manual token or client registration is needed for OAuth-capable clients.
+
+Use the Workers URL above today; `https://mcp.jumby.gg/mcp` is the planned address.
+
+## Authentication
+
+The server uses OAuth 2.1 with S256 PKCE and dynamic client registration. Read-only grants (`games:read` without `games:write`) omit the write tools.
+
+| Discovery | Path on the MCP host |
+| --- | --- |
+| Protected resource | `/.well-known/oauth-protected-resource/mcp` (also advertised in the 401 response) |
+| Authorization server | `/.well-known/oauth-authorization-server` |
+
+For a client that supports HTTP headers but not OAuth, run `jumby login` against the same Jumby environment and approve the CLI device code in Studio. Use the resulting creator session token from the CLI credentials file (by default `~/.config/jumby/credentials.json`) in your client's secret header configuration:
+
+```http
+Authorization: Bearer YOUR_CREATOR_SESSION_TOKEN
+```
+
+Treat the token like a password: don't paste it into chat, check it into project config, or ship it in a browser game. Unlike a read-only OAuth grant, this fallback has both scopes.
+
+## Tool catalog
+
+`gameId` and `buildId` are UUIDs. A trailing `?` marks an optional argument; the hosted schemas are available through `tools/list`.
+
+| Tool | Inputs | Purpose |
+| --- | --- | --- |
+| `list_games` | — | List your games. |
+| `get_game` | `gameId` | Read a game and its builds. |
+| `create_game` | `name`, `slug` | Create a game record with a unique slug. |
+| `update_game` | `gameId`, `metadata` | Update description, category, tags, or splash settings. |
+| `get_game_requirements` | — | Get release requirements, SDK bundle URL, and shell origin. |
+| `get_sdk_documentation` | `topic?` | Get Markdown for a topic such as `levels` or `multiplayer`; defaults to `game-sdk`. |
+| `validate_game` | `gameId`, `files` | Check inline release files without executing or publishing them. |
+| `get_build_status` | `buildId` | Read a build's status. |
+| `get_publish_status` | `gameId` | Read the active release and latest build. |
+| `publish_game` | `gameId`, `files` | Validate and publish an inline release for an owned game. Returns the build ID, status, and runtime URL. |
+| `set_game_cover` | `gameId`, `mimeType`, `imageBase64` | Upload a JPEG, PNG, or WebP cover up to 5 MiB decoded. |
+| `rollback_release` | `gameId`, `buildId` | Reactivate a previously published playable build. |
+| `get_game_analytics` | `gameId`, `days?` | Read plays, sessions, completion rate, and error rate; defaults to 7 days. |
+| `get_level_funnel` | `gameId`, `days?` | Read level starts, completions, and drop-off; defaults to 30 days. |
+| `get_runtime_errors` | `gameId`, `days?`, `limit?` | Read grouped errors and recent occurrences; defaults to 7 days and 20 entries. |
+| `get_leaderboard` | `gameId`, `boardId?`, `period?`, `limit?` | Read top scores for one or all boards; defaults to period `all` and 10 entries per board. |
+| `reset_test_save` | `gameId`, `key?` | Delete your own test save; omit `key` to clear all your slots for that game. |
+
+Telemetry windows accept 1–90 days. Runtime error and leaderboard limits accept 1–100 entries.
+
+## MCP prompts
+
+Open the client's MCP prompt picker, or use `prompts/list` and `prompts/get` in a protocol client. Prompt arguments are strings, including `days`.
+
+| Prompt | Arguments | Workflow |
+| --- | --- | --- |
+| `create-jumby-game` | `idea`, `name?` | Turn an idea into a validated, published game. |
+| `add-levels` | `gameId?`, `levels?` | Add progression to an existing game. |
+| `add-multiplayer` | `gameId?`, `mode?` | Add multiplayer rooms to an existing game. |
+| `debug-game-funnel` | `gameId?`, `days?` | Inspect player drop-off and runtime errors, then propose fixes. |
+
+## Publish plain HTML and JavaScript
+
+1. Call `get_game_requirements` for `sdkBundleUrl` and `shellOrigin`, then use `create_game` if you need a game UUID.
+2. Load the hosted `@jumby/game-sdk` bundle in `index.html` and use `window.JumbySDK` with the UUID and the returned shell origin:
+
+   ```html
+   <script src="https://jumby-runtime.spryntworks-support.workers.dev/sdk/v1/jumby-sdk.global.js"></script>
+   <script type="module">
+     const jumby = window.JumbySDK;
+     await jumby.initialize({ gameId: "YOUR_GAME_UUID", shellOrigin: "YOUR_SHELL_ORIGIN" });
+     jumby.ready(); // Call after loading assets.
+   </script>
+   ```
+
+   Call `jumby.start()` when play starts.
+
+3. Pass the same `{ gameId, files }` to `validate_game` and then `publish_game`. No local build or CLI is required.
+
+Each file is `{ path, content, encoding? }`: use release-relative paths, UTF-8 by default, and base64 for binary assets. Include a root `index.html` and keep the payload to 250 files and 5 MiB decoded in total.
+
+If the files declare `"progression": "levels"` in `jumby.config.json`, the inline validator also checks for `jumby.levels` calls.
+
+**Next step:** [Wire the SDK and shell controls](/player-integration/).
