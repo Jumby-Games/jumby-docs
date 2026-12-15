@@ -4,7 +4,7 @@ description: Report loading progress, customize the splash theme, and hand off t
 ---
 
 ```ts
-await jumby.initialize({ gameId: "YOUR_GAME_ID" });
+await jumby.initialize({ gameId: "YOUR_GAME_ID", shellOrigin: SHELL_ORIGIN });
 jumby.loadingStart();
 await new Promise<void>((done) =>
   requestAnimationFrame(() => requestAnimationFrame(() => done())));

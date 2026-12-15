@@ -17,7 +17,7 @@ gain.connect(audio.destination);
 jumby.on("game.pause", () => { paused = true; });
 jumby.on("game.resume", () => { paused = false; });
 jumby.on("game.audioMute", ({ muted }) => { gain.gain.value = muted ? 0 : 1; });
-await jumby.initialize({ gameId: "YOUR_GAME_ID" });
+await jumby.initialize({ gameId: "YOUR_GAME_ID", shellOrigin: SHELL_ORIGIN });
 jumby.ready();
 ```
 
@@ -32,7 +32,7 @@ async function boot() {
   jumby.on("game.pause", () => this.scene.pause());
   jumby.on("game.resume", () => this.scene.resume());
   jumby.on("game.audioMute", ({ muted }) => { this.sound.mute = muted; });
-  await jumby.initialize({ gameId: "YOUR_GAME_ID" });
+  await jumby.initialize({ gameId: "YOUR_GAME_ID", shellOrigin: SHELL_ORIGIN });
   jumby.ready();
 }
 ```
@@ -50,14 +50,14 @@ jumby.on("game.pause", () => { paused = true; });
 jumby.on("game.resume", () => { paused = false; });
 document.body.appendChild(renderer.domElement);
 renderer.setAnimationLoop(() => { if (!paused) renderer.render(scene, camera); });
-await jumby.initialize({ gameId: "YOUR_GAME_ID" });
+await jumby.initialize({ gameId: "YOUR_GAME_ID", shellOrigin: SHELL_ORIGIN });
 jumby.ready();
 ```
 
 </TabItem>
 </Tabs>
 
-Install your engine and `@jumby/game-sdk`; replace the game ID and connect your own scene and audio. Call `jumby.start()` from the game's Start handler and apply shell mute to your audio bus (Three.js rendering itself has no audio).
+Install your engine and `@jumby/game-sdk`; use the assigned game ID, set `SHELL_ORIGIN` to `https://jumby-web.spryntworks-support.workers.dev` (or the local shell origin under `jumby dev`), and connect your own scene and audio. Call `jumby.start()` from the game's Start handler and apply shell mute to your audio bus (Three.js rendering itself has no audio).
 
 ## Web Audio does not play
 

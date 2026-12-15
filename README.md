@@ -1,6 +1,6 @@
 # Jumby developer docs
 
-Static documentation for [docs.jumby.gg](https://docs.jumby.gg), built with Astro Starlight.
+Static documentation for [jumby-docs.spryntworks-support.workers.dev](https://jumby-docs.spryntworks-support.workers.dev), built with Astro Starlight.
 
 ## Develop locally
 

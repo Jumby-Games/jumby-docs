@@ -12,11 +12,9 @@ hero:
       variant: secondary
 ---
 
-```sh
-npm install -g @jumby/cli
-jumby init my-game
-cd my-game
-jumby dev
+```text
+Build and publish a complete, playable browser game for Jumby: <your idea>.
+Read https://jumby-docs.spryntworks-support.workers.dev/llms.txt end to end and follow its recipe exactly.
 ```
 
 ## Getting started
@@ -42,6 +40,6 @@ jumby dev
 - [Iframe bridge](/iframe-bridge/)
 - [CLI commands](/cli/)
 
-[Markdown index](/llms.txt) · [Full text](/llms-full.txt)
+[AI build guide (llms.txt)](/llms.txt): the full recipe, contract, and a complete reference game for coding agents · [Full text](/llms-full.txt)
 
 **Next step:** [Start with the copyable AI prompt](/quickstart/).

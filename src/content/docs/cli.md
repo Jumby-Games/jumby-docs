@@ -1,15 +1,19 @@
 ---
 title: CLI commands
-description: Install @jumby/cli and use it to initialize, run, validate, build, and publish games.
+description: Install @jumby/cli from source and use it to initialize, run, validate, build, and publish games.
 ---
 
 ```sh
-npm install -g @jumby/cli
+git clone https://github.com/Jumby-Games/jumby-sdk
+(cd jumby-sdk && npx -y pnpm@9 install --frozen-lockfile && npx -y pnpm@9 build)
+git clone https://github.com/Jumby-Games/jumby-cli
+(cd jumby-cli && npm ci && npm run build && npm link)
+jumby init my-game --yes --sdk-path ./jumby-sdk/packages/game-sdk
 ```
 
 | Topic | Contract |
 | --- | --- |
-| Install | The CLI requires Node.js 20 or later. The install command applies when the package is available from your registry; see [jumby-cli](https://github.com/Jumby-Games/jumby-cli) for the source. |
+| Install | The CLI requires Node.js 20 or later. `@jumby/cli` and `@jumby/game-sdk` are not on npm yet: build both from source as above and pass `--sdk-path` (or set `JUMBY_SDK_PATH`) to `jumby init`. |
 | Working directory | Run project commands from the project's root directory. |
 | Command | Purpose |
 | --- | --- |
@@ -27,7 +31,7 @@ npm install -g @jumby/cli
 
 - The default scaffold is minimal Vite and TypeScript, with no rendering engine selected.
 - For non-interactive use, `jumby init` supports `--yes` and `--name`.
-- `--template` accepts `minimal`, `react`, `phaser`, and `pixi`. The default scaffold uses the v1 SDK singleton, lifecycle methods, and shell event handlers.
+- `--template` accepts `minimal`, `react`, `phaser`, `pixi`, `three`, and `multiplayer`. The default scaffold uses the v1 SDK singleton, lifecycle methods, and shell event handlers.
 
 ## Test and validate v1
 

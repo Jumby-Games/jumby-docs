@@ -5,7 +5,7 @@ description: Start and finish levels, resume from checkpoints, and offer rewarde
 
 ```ts
 import jumby from "@jumby/game-sdk";
-await jumby.initialize({ gameId: "YOUR_GAME_ID" });
+await jumby.initialize({ gameId: "YOUR_GAME_ID", shellOrigin: SHELL_ORIGIN });
 const { levels } = jumby;
 levels.configure({ levels: [{ id: "intro" }, { id: "canyon" }] });
 const id = await levels.current();
