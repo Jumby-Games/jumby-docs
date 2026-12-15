@@ -137,6 +137,7 @@ test("llms.txt indexes clean Markdown exports for every guide", async () => {
 async function loadOrbDash({ challenge = null, rewarded = false, commercial = false } = {}) {
   const reference = await readFile(new URL("../src/examples/orb-dash/main.js", import.meta.url), "utf8");
   const canvas = new EventTarget();
+  const page = new EventTarget();
   const elements = new Map(["#game", "#actions", "#continue", "#share", "#action-status", "#share-url"]
     .map((id) => [id, id === "#game" ? canvas : new EventTarget()]));
   elements.get("#actions").hidden = true;
@@ -179,7 +180,7 @@ async function loadOrbDash({ challenge = null, rewarded = false, commercial = fa
     location: { hostname: "127.0.0.1" },
     document: { querySelector: (id) => elements.get(id), referrer: "" },
     devicePixelRatio: 1,
-    addEventListener() {},
+    addEventListener: page.addEventListener.bind(page),
     requestAnimationFrame(fn) { frame = fn; },
     performance: { now: () => now },
     Math: Object.create(Math, { random: { value: () => 0.5 } }),
@@ -191,7 +192,7 @@ async function loadOrbDash({ challenge = null, rewarded = false, commercial = fa
     },
   });
   return {
-    canvas, elements, events,
+    canvas, elements, events, page,
     tick(count = 1) {
       for (let i = 0; i < count; i++) {
         labels = [];
@@ -223,15 +224,47 @@ test("Orb Dash continues a failed run only once and only after a completed ad", 
   button.dispatchEvent(new Event("click"));
   game.canvas.dispatchEvent(new Event("click"));
   assert.deepEqual(game.events, ["my-game", "ready", "start", "continue"]);
-  await game.finishAd(false);
-  assert.ok(game.tick().includes("Game over"));
-  button.dispatchEvent(new Event("click"));
   await game.finishAd(true);
   assert.match(game.tick()[0], /^Score 2\d /);
   assert.equal(game.elements.get("#actions").hidden, true);
   assert.ok(game.tick(70).includes("Game over"));
   assert.equal(button.hidden, true);
-  assert.deepEqual(game.events, ["my-game", "ready", "start", "continue", "continue", "over"]);
+  assert.deepEqual(game.events, ["my-game", "ready", "start", "continue", "over"]);
+});
+
+test("Orb Dash ends a skipped reward once, keeps the score, and offers restart", async () => {
+  const game = await loadOrbDash({ rewarded: true });
+  const button = game.elements.get("#continue");
+  game.canvas.dispatchEvent(new Event("click"));
+  const [finalScore] = game.tick(70);
+  button.dispatchEvent(new Event("click"));
+  await game.finishAd(false);
+  const labels = game.tick();
+  assert.equal(labels[0], finalScore);
+  assert.ok(labels.includes("Tap or press Space to restart"));
+  assert.equal(button.hidden, true);
+  button.dispatchEvent(new Event("click"));
+  game.page.dispatchEvent(new Event("pagehide"));
+  game.canvas.dispatchEvent(new Event("click"));
+  assert.deepEqual(game.events, ["my-game", "ready", "start", "continue", "over", "restart"]);
+});
+
+test("Orb Dash ends a failed run exactly once when restarting or leaving without an ad", async () => {
+  for (const leaving of [false, true]) {
+    const game = await loadOrbDash({ rewarded: true });
+    game.canvas.dispatchEvent(new Event("click"));
+    assert.ok(game.tick(70).includes("Game over"));
+    assert.equal(game.elements.get("#continue").hidden, false);
+    assert.deepEqual(game.events, ["my-game", "ready", "start"]);
+    if (leaving) {
+      game.page.dispatchEvent(new Event("pagehide"));
+      game.page.dispatchEvent(new Event("pagehide"));
+      assert.deepEqual(game.events, ["my-game", "ready", "start", "over"]);
+      assert.equal(game.elements.get("#continue").hidden, true);
+    }
+    game.canvas.dispatchEvent(new Event("click"));
+    assert.deepEqual(game.events, ["my-game", "ready", "start", "over", "restart"]);
+  }
 });
 
 test("Orb Dash freezes play for a commercial on every third restart", async () => {

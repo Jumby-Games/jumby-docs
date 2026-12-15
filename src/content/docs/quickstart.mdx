@@ -12,7 +12,7 @@ Build and publish a complete, playable browser game for Jumby: <describe your ga
 Before writing code, read https://jumby-docs.spryntworks-support.workers.dev/llms.txt end to end and fetch the linked guides for any feature you add. Use its plain HTML and JavaScript recipe with the hosted SDK for either route; don't add a build step.
 Start from Orb Dash and replace the gameplay and art. Ship a title screen, core loop, scoring, a fail or win state, replay, keyboard and touch controls, and sound.
 SDK rules: initialize({ gameId, shellOrigin }) first, ready() after the first frame, start() on first play, over() when a run ends, restart() on replay; game.pause must freeze play and audio, game.audioMute must silence it.
-Keep the one-time rewarded Continue, a commercial request every third fresh restart when available, and the shareable score challenge. Use conditional SDK features only when the game needs them.
+Keep the one-time rewarded Continue, a commercial request every third fresh restart when available, and the shareable score challenge. End the run once and remove Continue if the ad doesn't complete or the player restarts or leaves without continuing. Use conditional SDK features only when the game needs them.
 Use the Jumby MCP tools if connected (create_game for the UUID); otherwise use jumby init and edit the game/ files. Keep jumby-game-id.js so jumby publish can write the assigned UUID; ask me to approve jumby login if needed.
 Test before publishing: play a full run in the jumby dev shell and fix every jumby validate --strict issue, or fix every validate_game error. Keep click as well as drag and keyboard controls.
 Publish, open the live game page, and confirm it gets past the splash and plays.
