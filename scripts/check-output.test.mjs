@@ -79,7 +79,7 @@ test("llms-full.txt concatenates every guide without YAML front matter", async (
     assert.ok(title && body, file);
     const slug = file.replace(/\.mdx?$/, "");
     const route = slug === "index" ? "/" : `/${slug}/`;
-    sections.push(`# ${title}\n\nSource: https://jumby-docs.spryntworks-support.workers.dev${route}\n\n${exportMarkdown(body).trim()}`);
+    sections.push(`# ${title}\n\nSource: https://docs.jumby.games${route}\n\n${exportMarkdown(body).trim()}`);
   }
 
   const full = await readFile(new URL("llms-full.txt", dist), "utf8");
@@ -120,7 +120,7 @@ test("llms.txt indexes clean Markdown exports for every guide", async () => {
   }
   assert.ok(index.indexOf("## Documentation") > index.indexOf("## 6. Publish"));
   assert.deepEqual(
-    [...index.matchAll(/^- \[[^\]]+\]\(https:\/\/jumby-docs\.spryntworks-support\.workers\.dev\/markdown\/([^/]+)\.md\)/gm)].map((match) => match[1]),
+    [...index.matchAll(/^- \[[^\]]+\]\(https:\/\/docs\.jumby\.games\/markdown\/([^/]+)\.md\)/gm)].map((match) => match[1]),
     docs,
   );
 
@@ -128,7 +128,7 @@ test("llms.txt indexes clean Markdown exports for every guide", async () => {
     if (!/\.mdx?$/.test(file)) continue;
 
     const name = file.replace(/\.mdx$/, ".md");
-    assert.ok(index.includes(`(https://jumby-docs.spryntworks-support.workers.dev/markdown/${name})`), file);
+    assert.ok(index.includes(`(https://docs.jumby.games/markdown/${name})`), file);
     const original = await readFile(new URL(file, source), "utf8");
     const exported = await readFile(new URL(`markdown/${name}`, dist), "utf8");
     assert.equal(exported, exportMarkdown(original), file);
@@ -363,7 +363,8 @@ test("MCP exports the connection tabs, tools, prompts, and browser SDK URL", asy
   assert.deepEqual(rows(prompts), [
     "create-jumby-game", "add-levels", "add-multiplayer", "debug-game-funnel",
   ]);
-  assert.ok(markdown.includes("https://jumby-runtime.spryntworks-support.workers.dev/sdk/v1/jumby-sdk.global.js"));
+  assert.ok(markdown.includes("https://mcp.jumby.games/mcp"));
+  assert.ok(markdown.includes("https://runtime.jumby.app/sdk/v1/jumby-sdk.global.js"));
 });
 
 test("Quickstart has a copyable prompt and the three stack tabs export as labeled code", async () => {

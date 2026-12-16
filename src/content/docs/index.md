@@ -14,7 +14,7 @@ hero:
 
 ```text
 Build and publish a complete, playable browser game for Jumby: <your idea>.
-Read https://jumby-docs.spryntworks-support.workers.dev/llms.txt end to end and follow its recipe exactly.
+Read https://docs.jumby.games/llms.txt end to end and follow its recipe exactly.
 ```
 
 ## Getting started

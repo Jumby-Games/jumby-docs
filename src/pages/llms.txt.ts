@@ -4,9 +4,9 @@ import { compareDocs } from "../docs-navigation.mjs";
 import referenceHtml from "../examples/orb-dash/index.html?raw";
 import referenceJs from "../examples/orb-dash/main.js?raw";
 
-const SHELL_ORIGIN = "https://jumby-web.spryntworks-support.workers.dev";
-const SDK_BUNDLE = "https://jumby-runtime.spryntworks-support.workers.dev/sdk/v1/jumby-sdk.global.js";
-const MCP_URL = "https://jumby-mcp.spryntworks-support.workers.dev/mcp";
+const SHELL_ORIGIN = "https://jumby.games";
+const SDK_BUNDLE = "https://runtime.jumby.app/sdk/v1/jumby-sdk.global.js";
+const MCP_URL = "https://mcp.jumby.games/mcp";
 
 const fence = (lang: string, code: string) => ["```" + lang, code.trimEnd(), "```"].join("\n");
 

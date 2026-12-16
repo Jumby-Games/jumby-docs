@@ -1,6 +1,6 @@
 # Jumby developer docs
 
-Static documentation for [jumby-docs.spryntworks-support.workers.dev](https://jumby-docs.spryntworks-support.workers.dev), built with Astro Starlight.
+Static documentation for [docs.jumby.games](https://docs.jumby.games), built with Astro Starlight.
 
 ## Develop locally
 
@@ -34,4 +34,4 @@ npm test
 npm run deploy
 ```
 
-Wrangler prints the deployment URL. The target is [jumby-docs.spryntworks-support.workers.dev](https://jumby-docs.spryntworks-support.workers.dev). Deployment is manual; CI does not deploy.
+Wrangler prints the deployment URL. The target is [docs.jumby.games](https://docs.jumby.games). Deployment is manual; CI does not deploy.
