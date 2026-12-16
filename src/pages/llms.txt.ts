@@ -32,6 +32,8 @@ cd my-game`)}
 
   \`jumby init\` puts the game in \`game/\`; no SDK clone is needed. Vite + TypeScript is opt-in through \`--template minimal\` or an engine template; those templates already set \`resolveJsonModule: true\` to import \`jumby.config.json\`. See the [CLI guide](${md("cli")}) for details.
 
+  Discover the same 12 bundled skills with \`jumby skills list [--json]\`, then read the relevant Markdown with \`jumby skills read <slug> [file...] [--json]\`. No login is required for skills; pass referenced file paths after the slug to include them.
+
 ## 2. The contract every Jumby game must meet
 
 1. **Entry and assets:** \`index.html\` at the build root; every asset URL is relative (\`./assets/hit.mp3\`, never \`/assets/hit.mp3\`). No ad-network or tracking scripts: ads go through \`jumby.ads\`.

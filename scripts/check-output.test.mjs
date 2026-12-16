@@ -296,6 +296,23 @@ test("Orb Dash reads the challenge target and offers a shareable score link", as
   assert.ok(invalid.tick().every((text) => !text.includes("Challenge")));
 });
 
+test("agent skills are discoverable through the CLI and MCP", async () => {
+  for (const slug of ["agent-skills", "cli", "llms.txt"]) {
+    const path = slug === "llms.txt" ? slug : `${slug}/index.html`;
+    const body = await readFile(new URL(path, dist), "utf8");
+    const output = slug === "llms.txt" ? body : body.replace(/<[^>]*>/g, "")
+      .replace(/&(?:lt|#x3c|#60);/gi, "<")
+      .replace(/&(?:gt|#x3e|#62);/gi, ">");
+    const terms = [
+      "12 bundled", "jumby skills list [--json]", "jumby skills read <slug> [file...] [--json]",
+      "list_skills", "read_skill", "No login",
+    ];
+    for (const term of terms) {
+      assert.ok(output.includes(term), `${path}: ${term}`);
+    }
+  }
+});
+
 test("docs lead with a snippet and end with one next step", async () => {
   for (const slug of docs) {
     const markdown = await readFile(new URL(`markdown/${slug}.md`, dist), "utf8");

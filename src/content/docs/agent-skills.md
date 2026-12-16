@@ -1,13 +1,13 @@
 ---
 title: Agent Skills
-description: Discover and use all 12 Jumby skills directly from your AI client through MCP.
+description: Discover and read the same 12 bundled Jumby skills from the CLI or MCP.
 ---
 
 ```text
 https://jumby-mcp.spryntworks-support.workers.dev/mcp
 ```
 
-The hosted MCP server serves all 12 Jumby skills. Use an IDE agent or any compatible MCP client; there is no skill pack or CLI to install.
+The hosted MCP server and the [Jumby CLI](/cli/#agent-skills) offer the same 12 bundled skills on demand. There is no separate skill pack to install.
 
 ## Use skills in your AI client
 
@@ -16,6 +16,15 @@ The hosted MCP server serves all 12 Jumby skills. Use an IDE agent or any compat
 3. Have it call `read_skill` with the skill's `slug` to get the full Markdown instructions. If it needs a path from `referencedFiles`, pass it in the optional `files` array. For example: `{ "slug": "jumby-game-validation", "files": ["player-funnel.md"] }`.
 
 If your client has an MCP prompt picker, you can also start a [skill-backed workflow](/mcp/#mcp-prompts) there. The prompt includes the relevant guidance; you don't need to fetch that skill separately.
+
+## Use skills in your terminal
+
+```sh
+jumby skills list [--json]
+jumby skills read <slug> [file...] [--json]
+```
+
+No login needed. Pick a slug from the list and read its Markdown; add paths from its referenced files to include them.
 
 ## Skill catalog
 
