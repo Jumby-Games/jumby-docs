@@ -3,7 +3,7 @@ const GAME_ID = window.JumbyGameId;
 const LOCAL = ["localhost", "127.0.0.1"].includes(location.hostname);
 const SHELL_ORIGIN = LOCAL && document.referrer
   ? new URL(document.referrer).origin
-  : "https://jumby-web.spryntworks-support.workers.dev";
+  : "https://jumby.games";
 
 const canvas = document.querySelector("#game");
 const ctx = canvas.getContext("2d");

@@ -9,7 +9,7 @@ import { Tabs, TabItem } from "@astrojs/starlight/components";
 <TabItem label="Claude Desktop">
 
 ```text
-https://jumby-mcp.spryntworks-support.workers.dev/mcp
+https://mcp.jumby.games/mcp
 ```
 
 In **Customize → Connectors**, add a custom connector named Jumby with this URL, then select **Connect**.
@@ -20,7 +20,7 @@ In **Customize → Connectors**, add a custom connector named Jumby with this UR
 ```json
 {
   "mcpServers": {
-    "jumby": { "url": "https://jumby-mcp.spryntworks-support.workers.dev/mcp" }
+    "jumby": { "url": "https://mcp.jumby.games/mcp" }
   }
 }
 ```
@@ -31,7 +31,7 @@ Add this to `.cursor/mcp.json` for the project, then connect Jumby from Cursor's
 <TabItem label="Claude Code">
 
 ```sh
-claude mcp add --transport http jumby https://jumby-mcp.spryntworks-support.workers.dev/mcp
+claude mcp add --transport http jumby https://mcp.jumby.games/mcp
 ```
 
 In Claude Code, run `/mcp`, select Jumby, and authenticate.
@@ -40,8 +40,6 @@ In Claude Code, run `/mcp`, select Jumby, and authenticate.
 </Tabs>
 
 Sign in when the client opens Studio at `/studio/mcp`, review the requested permissions, and approve to return to the client. No manual token or client registration is needed for OAuth-capable clients.
-
-Use the Workers URL above today; `https://mcp.jumby.gg/mcp` is the planned address.
 
 ## Agent skills
 
@@ -116,7 +114,7 @@ To get a prompt with the relevant skill guidance, open the client's MCP prompt p
 ## Publish plain HTML and JavaScript
 
 1. Call `get_game_requirements` for `sdkBundleUrl` and `shellOrigin`, then use `create_game` if you need a game UUID.
-2. Use the [shared Orb Dash recipe](/llms.txt) with the [hosted SDK](https://jumby-runtime.spryntworks-support.workers.dev/sdk/v1/jumby-sdk.global.js). Put the assigned UUID in `jumby-game-id.js` and use the shell origin returned by `get_game_requirements`.
+2. Use the [shared Orb Dash recipe](/llms.txt) with the [hosted SDK](https://runtime.jumby.app/sdk/v1/jumby-sdk.global.js). Put the assigned UUID in `jumby-game-id.js` and use the shell origin returned by `get_game_requirements`.
 3. Pass `{ gameId, files }` to `validate_game`, then call `playtest_game` to share a private `/playtest/<token>` draft and read feedback with `get_playtest_feedback`. When ready, have the owner click **Promote to Live** on the playtest stage or call `publish_game`. No local build or CLI is required.
 
 Each file is `{ path, content, encoding? }`: use release-relative paths, UTF-8 by default, and base64 for binary assets. Include a root `index.html` and keep the payload to 250 files and 5 MiB decoded in total.

@@ -4,7 +4,7 @@ description: Discover and read the same 12 bundled Jumby skills from the CLI or 
 ---
 
 ```text
-https://jumby-mcp.spryntworks-support.workers.dev/mcp
+https://mcp.jumby.games/mcp
 ```
 
 The hosted MCP server and the [Jumby CLI](/cli/#agent-skills) offer the same 12 bundled skills on demand. There is no separate skill pack to install.

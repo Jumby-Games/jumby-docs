@@ -9,7 +9,7 @@ import CopyPrompt from "../../components/CopyPrompt.astro";
 
 ```text
 Build and publish a complete, playable browser game for Jumby: <describe your game, or pick a small arcade idea and tell me what you chose>.
-Before writing code, read https://jumby-docs.spryntworks-support.workers.dev/llms.txt end to end and fetch the linked guides for any feature you add. Use its plain HTML and JavaScript recipe with the hosted SDK for either route; don't add a build step.
+Before writing code, read https://docs.jumby.games/llms.txt end to end and fetch the linked guides for any feature you add. Use its plain HTML and JavaScript recipe with the hosted SDK for either route; don't add a build step.
 Start from Orb Dash and replace the gameplay and art. Ship a title screen, core loop, scoring, a fail or win state, replay, keyboard and touch controls, and sound.
 SDK rules: initialize({ gameId, shellOrigin }) first, ready() after the first frame, start() on first play, over() when a run ends, restart() on replay; game.pause must freeze play and audio, game.audioMute must silence it.
 Keep the one-time rewarded Continue, a commercial request every third fresh restart when available, and the shareable score challenge. End the run once and remove Continue if the ad doesn't complete or the player restarts or leaves without continuing. Use conditional SDK features only when the game needs them.

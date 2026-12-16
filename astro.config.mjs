@@ -4,7 +4,7 @@ import { defineConfig } from "astro/config";
 import { sidebar } from "./src/docs-navigation.mjs";
 
 export default defineConfig({
-  site: "https://jumby-docs.spryntworks-support.workers.dev",
+  site: "https://docs.jumby.games",
   trailingSlash: "always",
   integrations: [
     starlight({

@@ -79,7 +79,7 @@ See [Agent Skills](/agent-skills/) for the catalog and MCP equivalents.
 | Topic | Contract |
 | --- | --- |
 | Metadata | Add top-level `splash` in `jumby.config.json` with a [supporting CLI build](https://github.com/Jumby-Games/jumby-cli/pull/3). Validation checks it; publishing syncs it, except on dry runs. Omitting it leaves the theme unchanged. |
-| Studio | Studio manages the game's listing metadata but does not have a splash theme editor. To set the theme without publishing a build, an authenticated creator can send the same `splash` object directly to `PATCH /v1/games/:id` on `api.jumby.gg`, replacing `:id` with the game's ID. |
+| Studio | Studio manages the game's listing metadata but does not have a splash theme editor. To set the theme without publishing a build, an authenticated creator can send the same `splash` object directly to `PATCH /v1/games/:id` on `api.jumby.games`, replacing `:id` with the game's ID. |
 
 Use this shape in the API request body or merge it into your project config:
 
