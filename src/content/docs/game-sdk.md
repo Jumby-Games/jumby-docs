@@ -165,7 +165,7 @@ jumby.on("game.audioMute", ({ muted }) => onAudioMute(muted));
 | --- | --- |
 | Project progression | `jumby.config.json` can declare `"progression": "levels"` for [CLI validation](/cli/#progression-validation); it does not configure the SDK at runtime. |
 | `LevelsOptions.mode`, `levels` | Discriminated options: sequential allows an omitted manifest, chapter/open/manual require one, daily forbids one. |
-| `LevelDefinition` | `{ id: string, chapter?: string, requires?: readonly string[] }`; manifest is readonly, IDs are unique and nonblank, prerequisites must be other manifest IDs. Choose a reachable order. |
+| `LevelDefinition` | `{ id: string, name?: string, chapter?: string, requires?: readonly string[] }`; manifest is readonly, IDs are unique and nonblank, prerequisites must be other manifest IDs. Choose a reachable order; optional `name` labels the level in Jumby Playtest ([SDK PR #8](https://github.com/Jumby-Games/jumby-sdk/pull/8)). |
 | `LevelsOptions.metrics` | `Readonly<Record<string, "higher" \| "lower">>`; directed metrics keep the best finite number; others keep the latest supplied JSON value. Unspecified keys keep prior values. |
 | `LevelRecord` | `{ status: "locked" \| "unlocked" \| "completed", attempts: number, completedAt: string \| null, metrics?: LevelMetrics }`; the date is the first completion's ISO UTC timestamp or `null`. |
 | `LevelMetrics` | `Record<string, JsonValue>`; no built-in rating or scoring schema. |
@@ -302,5 +302,34 @@ Use a preview SDK build with multiplayer support; hosted play supports guests an
 | Topic | Contract |
 | --- | --- |
 | Invites | Invite URLs carry `?room=<code>`; capacity and locking still apply. Local discovery uses `BroadcastChannel` and does not filter quick match by mode or room size. |
+
+## Playtest
+
+Optional Playtest bridge hooks ([SDK PR #8](https://github.com/Jumby-Games/jumby-sdk/pull/8)) let Jumby Playtest (`jumby dev` and hosted `/playtest/<token>` drafts) inspect declared levels and economy state and drive playtest actions without affecting live gameplay.
+
+```ts
+const off = jumby.playtest.register({
+  onJumpToLevel: (levelId) => loadLevel(levelId),
+  onUnlockAll: () => refreshLevelSelect(),
+  onResetProgress: (scope) => resetUi(scope),
+  onGrantCurrency: ({ currency, balance }) => updateHud(currency, balance),
+});
+```
+
+| `jumby.playtest` member | Behavior |
+| --- | --- |
+| `active: boolean` | `true` only when the shell granted `PLAYTEST_CAPABILITY` (`"playtest"`). In live gameplay and standalone mode, `active` is `false`, no playtest messages are posted, and incoming `shell.playtest` commands are ignored. |
+| `register(handlers: PlaytestHandlers): () => void` | Registers any combination of `onJumpToLevel`, `onUnlockAll`, `onResetProgress`, and `onGrantCurrency`; returns one unsubscribe function. |
+| `onJumpToLevel(handler)` | Invoked with `(levelId: string)` after the SDK applies an in-memory unlock override for that level. |
+| `onUnlockAll(handler)` | Invoked after the SDK enables in-memory unlock overrides for all levels. |
+| `onResetProgress(handler)` | Invoked with `scope` (`"all"`, `"levels"`, or `"economy"`) after clearing the matching save keys. |
+| `onGrantCurrency(handler)` | Invoked with `{ currency, amount, balance }` after updating `_jumby_economy` without emitting production analytics. |
+| `getState(): Promise<PlaytestState>` | Builds the current `{ levels?, economy? }` playtest snapshot. |
+| `reportState(): Promise<void>` | Pushes an `sdk.playtest.state` snapshot to the Playtest shell when active. |
+
+| Topic | Contract |
+| --- | --- |
+| Automatic snapshots | `jumby.levels` and `jumby.economy` automatically publish coalesced `sdk.playtest.state` snapshots when configured or used in a Playtest session. |
+| Live safety | Level jump and unlock-all overrides stay in memory and never mutate live save schemas; currency grants skip production analytics. |
 
 **Next step:** [Inspect the wire protocol](/iframe-bridge/).

@@ -20,7 +20,7 @@ jumby init my-game --yes --name "My Game"
 | `jumby whoami` | Check which account the CLI is using. |
 | `jumby init my-game` | Scaffold plain HTML and JavaScript in `game/` with the hosted SDK and no game dependencies or build step. |
 | `jumby init` | Add Jumby configuration and the SDK to an existing project without touching its game code. |
-| `jumby dev` | Start the game dev server and v1 shell emulator. Use `--no-shell` for standalone mode. |
+| `jumby dev` | Start the game dev server and the Jumby Playtest stage. Use `--no-shell` for standalone mode. |
 | `jumby validate` | Inspect SDK wiring, project configuration, entry point, assets, output, and file limits. It does not exercise the v1 handshake. |
 | `jumby build` | Run the configured build command when there is one; for a static game, check the existing output files. |
 | `jumby publish` | If needed, create the game and write its `gameId` to `jumby.config.json` before building. The CLI updates the static scaffold's `game/jumby-game-id.js` before upload, then prints the play URL. |
@@ -33,7 +33,10 @@ jumby init my-game --yes --name "My Game"
 
 ## Test and validate v1
 
-- The local emulator supports the v1 handshake, lifecycle, pause/resume/mute, and simulated feature responses. Verify hosted loading, ads, and mobile behavior separately.
+- `jumby dev` opens the game-first **Jumby Playtest** stage with a slim top pill bar (Desktop/Mobile viewport, Mute, Pause, Reset Save) and a **Playtest notes** box with **Copy Notes** for pasting feedback to an AI agent.
+- Adaptive controls (Level Picker + Play Level + Unlock All, Grant Currency, and Open 2nd Tab) appear only when the game reports levels, an economy, or multiplayer.
+- Ad toggles, player sign-in, Open Game, and the SDK v1 bridge event log live in a collapsed **Inspector** drawer opened by the green/red health dot.
+- The local stage advertises the `"playtest"` capability ([SDK PR #8](https://github.com/Jumby-Games/jumby-sdk/pull/8)) and supports the v1 handshake, lifecycle, pause/resume/mute, and simulated feature responses; older SDKs fall back to clearing saves and reloading on Reset Save. Verify hosted loading, ads, and mobile behavior separately.
 - Run `jumby validate --strict` directly for static games. For a project with a build command, run `jumby build` first to check production output. Use `--skip-build-check` for an early source/config check or `--json` for a structured report.
 - CLI builds with [splash theme support](/loading-and-splash/#splash-theme) validate the optional `splash` object in `jumby.config.json` and sync it to the game during `jumby publish`.
 - The source scan recognizes v1 calls such as `jumby.ready()` and the namespaced shell events. A passing scan does not exercise the bridge.

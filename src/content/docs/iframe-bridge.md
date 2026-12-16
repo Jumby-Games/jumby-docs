@@ -40,6 +40,9 @@ All messages contain `channel: "jumby"`, `protocolVersion: 1`, and `type`. The s
 | Game → shell | `sdk.request` | `requestId`, `sessionId`, `method`, `params` |
 | Shell → game | `shell.request.progress` | Same `requestId`, `sessionId`, and `method` as an ad request, with `stage: "started"`. |
 | Shell → game | `shell.response` | Same `requestId`, `sessionId`, and `method`, then `ok: true` with `result`, or `ok: false` with `error`. |
+| Game → shell | `sdk.playtest.state` | `sessionId`, `state: PlaytestState` (`{ levels?, economy? }`; sent only when `"playtest"` is granted). |
+| Game → shell | `sdk.playtest.result` | `commandId`, `sessionId`, `command`, then `ok: true` with optional `state`, or `ok: false` with `error`. |
+| Shell → game | `shell.playtest` | `commandId`, `sessionId`, `command` (`playtest.getState`, `playtest.jumpToLevel`, `playtest.unlockAll`, `playtest.resetProgress`, or `playtest.grantCurrency`). |
 
 | Topic | Contract |
 | --- | --- |

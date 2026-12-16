@@ -44,6 +44,6 @@ const skip = async () => {
 
 Restore `checkpoint` in your game and wire the callbacks to checkpoints, reset, and separate opt-in buttons. Leave the level unchanged if the player cancels the ad.
 
-With a CLI build that supports [progression validation](/cli/#progression-validation), add the optional top-level `"progression": "levels"` field to `jumby.config.json` and run `jumby validate`. Keep `levels.configure()` in your game code to select the mode and manifest.
+With a CLI build that supports [progression validation](/cli/#progression-validation), add the optional top-level `"progression": "levels"` field to `jumby.config.json` and run `jumby validate`. Keep `levels.configure()` in your game code to select the mode and manifest; add optional `name` fields and [Playtest hooks](/game-sdk/#playtest) so creators can jump between levels in Jumby Playtest.
 
 **Next step:** [Check Levels signatures and limits](/game-sdk/#levels).
