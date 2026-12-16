@@ -25,6 +25,20 @@ jumby init my-game --yes --name "My Game"
 | `jumby build` | Run the configured build command when there is one; for a static game, check the existing output files. |
 | `jumby publish` | If needed, create the game and write its `gameId` to `jumby.config.json` before building. The CLI updates the static scaffold's `game/jumby-game-id.js` before upload, then prints the play URL. |
 
+## Agent skills
+
+Discover and read the same 12 bundled skills as MCP's `list_skills` and `read_skill`. No login or game project is required.
+
+```sh
+jumby skills list [--json]
+jumby skills read <slug> [file...] [--json]
+jumby skills read jumby-game-validation player-funnel.md
+```
+
+Read prints the skill Markdown and any referenced files you request by path. Both commands accept `--json` for structured output and `--api-url <url>` to override the API URL.
+
+See [Agent Skills](/agent-skills/) for the catalog and MCP equivalents.
+
 ## Scaffold options
 
 - The default scaffold loads the hosted `jumby-sdk.global.js` as `window.JumbySDK`; there is no SDK clone or package install. Start with the [Orb Dash reference](/llms.txt) and keep `game/jumby-game-id.js` so the CLI can update the ID.
