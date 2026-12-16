@@ -20,7 +20,9 @@ const guide = (site: URL | undefined) => {
 
 Both routes use the same zero-build plain HTML and JavaScript game and load the hosted SDK from ${SDK_BUNDLE} as \`window.JumbySDK\`. Do not add Vite, TypeScript, a package install, or a build step for the game unless the user asks for a different stack.
 
-- **MCP (no installs):** connect ${MCP_URL} (OAuth; setup in ${md("mcp")}). Call \`get_game_requirements\` for the SDK bundle URL and shell origin, then \`create_game\` with \`{ name, slug }\` (lowercase letters, digits and hyphens for the slug) if you need a game UUID.
+- **MCP (no installs):** connect ${MCP_URL} (OAuth; setup in ${md("mcp")}). The server serves all 12 [Jumby skills](${md("agent-skills")}) with no local install. Call \`list_skills\` to discover relevant guidance, then \`read_skill\` with \`{ slug, files? }\`: omit \`files\` for just the skill Markdown, or pass an array of paths from \`referencedFiles\` to include their contents. Alternatively, use the client's MCP prompt picker or \`prompts/list\` and \`prompts/get\` for the skill-backed prompts \`create-jumby-game\`, \`add-levels\`, \`add-multiplayer\`, and \`debug-game-funnel\`.
+
+  Call \`get_game_requirements\` for the SDK bundle URL and shell origin, then \`create_game\` with \`{ name, slug }\` (lowercase letters, digits and hyphens for the slug) if you need a game UUID.
 - **CLI (local project):** install the CLI from source (Node 20+). Only the CLI itself needs to be built.
 
 ${fence("sh", `git clone https://github.com/Jumby-Games/jumby-cli

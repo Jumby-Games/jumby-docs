@@ -1,11 +1,21 @@
 ---
 title: Agent Skills
-description: Choose a Jumby skill pack and use it with the CLI and MCP server.
+description: Discover and use all 12 Jumby skills directly from your AI client through MCP.
 ---
 
-```sh
-git clone https://github.com/Jumby-Games/jumby-skills.git
+```text
+https://jumby-mcp.spryntworks-support.workers.dev/mcp
 ```
+
+The hosted MCP server serves all 12 Jumby skills. Use an IDE agent or any compatible MCP client; there is no skill pack or CLI to install.
+
+## Use skills in your AI client
+
+1. [Connect Jumby MCP and sign in](/mcp/).
+2. Ask your agent to call `list_skills` and choose the skill that matches your task.
+3. Have it call `read_skill` with the skill's `slug` to get the full Markdown instructions. If it needs a path from `referencedFiles`, pass it in the optional `files` array. For example: `{ "slug": "jumby-game-validation", "files": ["player-funnel.md"] }`.
+
+If your client has an MCP prompt picker, you can also start a [skill-backed workflow](/mcp/#mcp-prompts) there. The prompt includes the relevant guidance; you don't need to fetch that skill separately.
 
 ## Skill catalog
 
@@ -13,11 +23,15 @@ git clone https://github.com/Jumby-Games/jumby-skills.git
 | --- | --- |
 | `jumby-game-development` | Plan and build a browser game with the expected project structure and runtime constraints. |
 | `jumby-sdk-integration` | Wire in the mandatory SDK and game lifecycle. |
+| `jumby-vanilla-dom-development` | Build a game with plain HTML, CSS, and JavaScript. |
 | `jumby-phaser-development` | Build a Phaser game with the Jumby SDK. |
 | `jumby-pixi-development` | Build a PixiJS game with the Jumby SDK. |
+| `jumby-react-development` | Build a React game with the Jumby SDK. |
+| `jumby-loading-and-splash` | Report loading progress and hand off from the splash screen. |
+| `levels` | Add level progression with the Jumby SDK. |
+| `jumby-multiplayer` | Add real-time multiplayer rooms. |
 | `jumby-game-validation` | Check assets, build output, and runtime behavior before a release. |
 | `jumby-game-publishing` | Prepare a release and publish with the CLI. |
-
-Load the relevant skill using your agent's setup instructions.
+| `jumby-cli-usage` | Scaffold, run, validate, and publish games with the CLI. |
 
 **Next step:** [Connect Jumby MCP](/mcp/).

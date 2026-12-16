@@ -1,6 +1,6 @@
 ---
 title: MCP tools
-description: Connect an AI client to Jumby, publish browser games, and inspect player telemetry.
+description: Connect an AI client to Jumby to use hosted skills, publish browser games, and inspect player telemetry.
 ---
 
 import { Tabs, TabItem } from "@astrojs/starlight/components";
@@ -43,6 +43,12 @@ Sign in when the client opens Studio at `/studio/mcp`, review the requested perm
 
 Use the Workers URL above today; `https://mcp.jumby.gg/mcp` is the planned address.
 
+## Agent skills
+
+The hosted server serves all 12 [Jumby skills](/agent-skills/); no local install is required. Once connected, ask your agent to call `list_skills` to find guidance for its task, then `read_skill` with the selected `slug`.
+
+Clients with an MCP prompt picker can also use the [skill-backed prompts](#mcp-prompts).
+
 ## Authentication
 
 The server uses OAuth 2.1 with S256 PKCE and dynamic client registration. Read-only grants (`games:read` without `games:write`) omit the write tools.
@@ -71,6 +77,8 @@ Treat the token like a password: don't paste it into chat, check it into project
 | `create_game` | `name`, `slug` | Create a game record with a unique slug. |
 | `update_game` | `gameId`, `metadata` | Update description, category, tags, or splash settings. |
 | `get_game_requirements` | — | Get release requirements, SDK bundle URL, and shell origin. |
+| `list_skills` | — | List the bundled skills with slugs, descriptions, and when to use them. |
+| `read_skill` | `slug`, `files?` | Get a skill's Markdown and its `referencedFiles`. Pass an array of those paths in `files` to include their contents. |
 | `get_sdk_documentation` | `topic?` | Get Markdown for a topic such as `levels` or `multiplayer`; defaults to `game-sdk`. |
 | `validate_game` | `gameId`, `files` | Check inline release files without executing or publishing them. |
 | `get_build_status` | `buildId` | Read a build's status. |
@@ -96,7 +104,7 @@ Read saved creator notes and runtime errors with `get_playtest_feedback`, iterat
 
 ## MCP prompts
 
-Open the client's MCP prompt picker, or use `prompts/list` and `prompts/get` in a protocol client. Prompt arguments are strings, including `days`.
+To get a prompt with the relevant skill guidance, open the client's MCP prompt picker or use `prompts/list` and `prompts/get` in a protocol client. Prompt arguments are strings, including `days`.
 
 | Prompt | Arguments | Workflow |
 | --- | --- | --- |
