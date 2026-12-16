@@ -337,6 +337,7 @@ test("MCP exports the connection tabs, tools, prompts, and browser SDK URL", asy
   const [tools, prompts] = markdown.split("## Tool catalog")[1].split("## MCP prompts");
   assert.deepEqual(rows(tools), [
     "list_games", "get_game", "create_game", "update_game", "get_game_requirements",
+    "list_skills", "read_skill",
     "get_sdk_documentation", "validate_game", "get_build_status", "get_publish_status",
     "playtest_game", "get_playtest_feedback",
     "publish_game", "set_game_cover", "rollback_release", "get_game_analytics",
