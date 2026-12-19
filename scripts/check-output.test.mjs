@@ -47,6 +47,17 @@ test("the landing page renders the Jumby hero and links to the guides", async ()
   for (const slug of docs.slice(1)) {
     assert.ok(content?.includes(`href="/${slug}/"`), slug);
   }
+  const cards = [...content.matchAll(/<a class="landing-card"[\s\S]*?<\/a>/g)].map(([card]) => card);
+  assert.equal(cards.length, docs.length - 1);
+  for (const card of cards) {
+    assert.match(card, /<svg class="doc-icon"[^>]+aria-hidden="true"/);
+    assert.match(card, /<span class="card-title"/);
+  }
+  const markdown = await readFile(new URL("markdown/index.md", dist), "utf8");
+  assert.doesNotMatch(markdown, /LandingCards|\.astro|<svg/);
+  for (const slug of docs.slice(1)) {
+    assert.ok(markdown.includes(`](/${slug}/)`), `Markdown link: ${slug}`);
+  }
 });
 
 test("static text exports declare UTF-8 in the deployed headers", async () => {

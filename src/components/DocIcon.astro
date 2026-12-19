@@ -1,0 +1,95 @@
+---
+interface Props { name: string }
+const { name } = Astro.props;
+---
+
+<svg class="doc-icon" viewBox="0 0 64 64" width="52" height="52" fill="none" stroke="#12081f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+  {name === "rocket" && <>
+    <path d="m21 35-9 1-5 12 16-4m6-17-1-9 12-5-4 16" fill="#7160ff" />
+    <path d="M20 36C27 18 41 8 55 9c1 14-9 28-27 35Z" fill="#b7aaff" />
+    <circle cx="41" cy="23" r="6" fill="#d8ff43" />
+    <path d="m19 44-7 12 13-6-3-7" fill="#d8ff43" /><path d="m27 39 9-9" />
+  </>}
+  {name === "islands" && <>
+    <path d="m6 22 17-9 17 9-17 10Z" fill="#b7aaff" /><path d="m6 22 17 10 17-10-7 15H13Z" fill="#7160ff" />
+    <path d="m26 43 16-9 16 9-16 10Z" fill="#d8ff43" /><path d="m26 43 16 10 16-10-7 14H35Z" fill="#7160ff" />
+    <path d="m18 23 5-3 5 3m12-3h8v9" stroke="#e9e7ff" /><path d="m44 25 4 4 4-4" stroke="#e9e7ff" />
+  </>}
+  {name === "joystick" && <>
+    <path d="m8 37 24-10 24 10v14L32 61 8 51Z" fill="#7160ff" /><path d="m8 37 24 11 24-11-24-10Z" fill="#b7aaff" />
+    <path d="M27 36V19" stroke="#e9e7ff" stroke-width="6" /><circle cx="27" cy="14" r="10" fill="#d8ff43" /><ellipse cx="43" cy="38" rx="5" ry="3" fill="#d8ff43" />
+    <path d="M32 49v11" />
+  </>}
+  {name === "plug" && <>
+    <path d="M34 39v7c0 9 13 9 13 0V20" stroke="#b7aaff" stroke-width="5" />
+    <path d="M17 20V9m17 11V9" stroke="#d8ff43" stroke-width="5" /><path d="M12 19h27v10a13.5 13.5 0 0 1-27 0Z" fill="#7160ff" />
+    <path d="m27 23-6 8h7l-4 7" stroke="#d8ff43" /><path d="m49 6 2 4 5 1-4 3v5l-4-3-5 1 2-5-2-4Z" fill="#d8ff43" />
+  </>}
+  {name === "book" && <>
+    <path d="M8 13c10-4 17-2 24 3 7-5 14-7 24-3v36c-10-4-17-2-24 3-7-5-14-7-24-3Z" fill="#7160ff" />
+    <path d="M32 16v36m-17-29 10 2m-10 7 10 2m14 5 10-2" stroke="#b7aaff" />
+    <path d="m43 15 3 7 8 1-6 5 1 8-6-4-7 4 2-8-6-5 8-1Z" fill="#d8ff43" />
+  </>}
+  {name === "cards" && <>
+    <rect x="9" y="12" width="34" height="43" rx="6" transform="rotate(-9 9 12)" fill="#7160ff" />
+    <rect x="22" y="9" width="33" height="43" rx="6" transform="rotate(8 22 9)" fill="#b7aaff" />
+    <path d="m31 23-5 5 5 5m13-8 5 5-5 5m-7-14-3 16" /><path d="m31 44 13 2" stroke="#e9e7ff" />
+    <path d="m13 6 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="#d8ff43" />
+  </>}
+  {name === "gamepad" && <>
+    <path d="M20 19h24c7 0 9 8 11 17 3 14-4 18-12 9H21C13 54 6 50 9 36c2-9 4-17 11-17Z" fill="#7160ff" />
+    <path d="M23 27v13m-6-6h12" stroke="#d8ff43" stroke-width="5" /><circle cx="42" cy="29" r="3" fill="#d8ff43" stroke="none" /><circle cx="48" cy="36" r="3" fill="#b7aaff" stroke="none" />
+    <path d="M32 18v-5c0-5 8 0 8-7" stroke="#b7aaff" />
+  </>}
+  {name === "hourglass" && <>
+    <path d="M17 12h30c0 13-6 15-11 20 5 5 11 7 11 20H17c0-13 6-15 11-20-5-5-11-7-11-20Z" fill="#b7aaff" />
+    <path d="m23 21 9 10 9-10M22 48l10-10 10 10" fill="#d8ff43" /><path d="M13 10h38M13 54h38" stroke="#7160ff" stroke-width="7" />
+    <path d="M32 31v7" stroke="#e9e7ff" />
+  </>}
+  {name === "coins" && <>
+    <path d="M8 36v15c0 8 31 8 31 0V36" fill="#7160ff" /><ellipse cx="23.5" cy="36" rx="15.5" ry="6" fill="#b7aaff" /><path d="M8 44c0 8 31 8 31 0" />
+    <circle cx="40" cy="23" r="16" fill="#d8ff43" /><path d="m41 12-7 12h7l-3 10 10-14h-8Z" fill="#7160ff" />
+  </>}
+  {name === "flag" && <>
+    <path d="M7 55V43h14V32h14V21h16v34Z" fill="#7160ff" /><path d="M36 21V6l18 5-18 7" fill="#d8ff43" />
+    <path d="M12 48h4m10-10h4m10-11h5" stroke="#b7aaff" stroke-width="3" /><path d="m9 18 3 6 7 1-5 5 1 7-6-3-6 3 1-7-4-5 6-1Z" fill="#d8ff43" transform="translate(5 -6)" />
+  </>}
+  {name === "trophy" && <>
+    <path d="M19 16H8v7c0 9 6 13 14 13m23-20h11v7c0 9-6 13-14 13" stroke="#b7aaff" stroke-width="4" />
+    <path d="M18 10h28v15c0 18-28 18-28 0Z" fill="#d8ff43" /><path d="M32 39v11" stroke="#b7aaff" stroke-width="6" /><path d="M20 51h24l3 7H17Z" fill="#7160ff" />
+    <path d="m32 15 3 6 6 1-5 4 1 6-5-3-5 3 1-6-5-4 6-1Z" fill="#7160ff" />
+  </>}
+  {name === "gift" && <>
+    <path d="M12 28h40v28H12Z" fill="#7160ff" /><path d="M8 21h48v12H8Z" fill="#b7aaff" /><path d="M28 22h9v34h-9Z" fill="#d8ff43" />
+    <path d="M32 21C12 23 12 3 23 8c4 2 7 8 9 13Zm0 0C52 23 52 3 41 8c-4 2-7 8-9 13Z" fill="#d8ff43" /><path d="m17 40 5 3-5 3" stroke="#e9e7ff" />
+  </>}
+  {name === "players" && <>
+    <path d="M8 48V29c0-17 27-17 27 0v19l-7-4-7 5-6-5Z" fill="#7160ff" /><path d="M30 54V35c0-17 27-17 27 0v19l-7-4-7 5-6-5Z" fill="#d8ff43" />
+    <path d="M17 29v5m9-5v5m13 1v5m9-5v5" stroke="#12081f" stroke-width="4" /><path d="m43 7 2 5 6 1-5 3v6l-4-4-6 1 3-5-2-5Z" fill="#b7aaff" />
+  </>}
+  {name === "portal" && <>
+    <path d="M13 55V29a19 19 0 0 1 38 0v26Z" fill="#7160ff" /><path d="M21 55V29a11 11 0 0 1 22 0v26" fill="#12081f" />
+    <path d="M32 43V25m-8 8 8-8 8 8" stroke="#d8ff43" stroke-width="4" /><path d="M7 56h50" stroke="#b7aaff" stroke-width="4" />
+    <path d="m52 5 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="#d8ff43" />
+  </>}
+  {name === "chart" && <>
+    <path d="M9 51V36h12v15m5 0V26h12v25m5 0V15h12v36" fill="#7160ff" /><path d="M9 55h47" stroke="#b7aaff" stroke-width="4" />
+    <path d="m12 26 13-12 10 3L51 6m-10 0h10v10" stroke="#d8ff43" stroke-width="4" />
+  </>}
+  {name === "cube" && <>
+    <path d="m32 6 24 13v27L32 59 8 46V19Z" fill="#7160ff" /><path d="m8 19 24 14 24-14L32 6Z" fill="#b7aaff" /><path d="M32 33v26" />
+    <path d="m32 14 9 5-9 5-9-5Z" fill="#d8ff43" /><path d="m15 32 9 5v10l-9-5Z" fill="#d8ff43" /><path d="m41 36 8-5m-8 14 8-5" stroke="#e9e7ff" />
+  </>}
+  {name === "bridge" && <>
+    <rect x="5" y="13" width="20" height="37" rx="5" fill="#7160ff" /><rect x="39" y="13" width="20" height="37" rx="5" fill="#b7aaff" />
+    <path d="M17 26h29m-6-6 6 6-6 6M47 39H18m6-6-6 6 6 6" stroke="#d8ff43" stroke-width="4" /><path d="M12 19h6m28 25h6" stroke="#e9e7ff" />
+  </>}
+  {name === "terminal" && <>
+    <rect x="6" y="12" width="52" height="41" rx="7" fill="#7160ff" /><path d="M6 23h52" /><circle cx="14" cy="18" r="2" fill="#d8ff43" stroke="none" /><circle cx="21" cy="18" r="2" fill="#b7aaff" stroke="none" />
+    <path d="m17 32 8 6-8 6m16 0h12" stroke="#d8ff43" stroke-width="4" />
+  </>}
+</svg>
+
+<style>
+  .doc-icon { flex: none; overflow: visible; filter: drop-shadow(0 3px 0 #12081f66); }
+</style>

@@ -1,0 +1,63 @@
+---
+import { landingCards } from "../landing-cards.mjs";
+import DocIcon from "./DocIcon.astro";
+
+interface Props { group: keyof typeof landingCards }
+const { group } = Astro.props;
+---
+
+<ul class="landing-cards not-content">
+  {landingCards[group].map(({ slug, title, icon, description }) => (
+    <li>
+      <a class="landing-card" href={`/${slug}/`}>
+        <DocIcon name={icon} />
+        <span class="card-copy">
+          <span class="card-title">{title}</span>
+          {description && <span class="card-description">{description}</span>}
+        </span>
+        <svg class="card-arrow" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
+      </a>
+    </li>
+  ))}
+</ul>
+
+<style>
+  .landing-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .85rem;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  li { min-width: 0; }
+  .landing-card {
+    display: flex;
+    align-items: flex-start;
+    gap: .9rem;
+    height: 100%;
+    padding: 1.25rem 1rem;
+    border: 1px solid var(--jumby-border);
+    border-radius: 1rem;
+    background: linear-gradient(135deg, #7160ff0c, transparent 70%), var(--sl-color-gray-6);
+    color: var(--sl-color-white);
+    text-decoration: none;
+    transition: border-color .18s, background-color .18s, box-shadow .18s, transform .18s;
+  }
+  .landing-card:hover, .landing-card:focus-visible {
+    border-color: var(--jumby-purple);
+    background-color: #26183d;
+    box-shadow: 0 4px 24px #7160ff20, inset 0 0 20px #7160ff0a;
+    text-decoration: none;
+    transform: translateY(-2px);
+  }
+  .landing-card:focus-visible { outline: 2px solid var(--jumby-lime); outline-offset: 4px; }
+  .card-copy { display: grid; gap: .35rem; padding-top: .3rem; }
+  .card-title { font-size: .95rem; font-weight: 750; line-height: 1.4; }
+  .card-description { font-size: .83rem; line-height: 1.6; color: var(--sl-color-gray-3); }
+  .card-arrow { flex: none; margin: .4rem 0 0 auto; color: #9583b3; transition: color .18s, transform .18s; }
+  .landing-card:hover .card-arrow, .landing-card:focus-visible .card-arrow { color: var(--jumby-lime); transform: translateX(2px); }
+  @media (max-width: 65rem) { .landing-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 39rem) { .landing-cards { grid-template-columns: 1fr; gap: .7rem; } .landing-card { padding: 1rem; } }
+  @media (prefers-reduced-motion: reduce) { .landing-card, .card-arrow { transition: none; } .landing-card:hover, .landing-card:focus-visible, .landing-card:hover .card-arrow, .landing-card:focus-visible .card-arrow { transform: none; } }
+</style>
