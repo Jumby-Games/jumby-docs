@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Pulse Break — Jumby SDK demo</title>
+  <style>
+    *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0a1214;color:#e8f3ef;font-family:system-ui,sans-serif}button{font:inherit;cursor:pointer}button:focus-visible,canvas:focus-visible{outline:2px solid #d8ff43;outline-offset:-4px}[hidden]{display:none!important}.stage{position:relative;width:100%;height:100%;isolation:isolate}canvas{width:100%;height:100%;display:block;touch-action:none}.hud{position:absolute;left:5%;right:5%;top:4%;display:flex;justify-content:space-between;pointer-events:none}.label{display:block;color:#91a9a3;font:9px monospace;letter-spacing:1.7px;margin-bottom:3px}.value{font:600 21px monospace;letter-spacing:-1px}.hud-right{text-align:right}.overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:linear-gradient(transparent,#0a1214bb 50%,#0a1214ee);pointer-events:none}.overlay button{pointer-events:auto}.eyebrow{font:9px monospace;letter-spacing:3px;color:#b8d097}.title{font-size:clamp(48px,10vw,86px);line-height:.88;letter-spacing:-6px;margin:20px 0;font-weight:900;font-style:italic}.title span{color:#d8ff43;display:block}.overlay p{color:#9bb1a8;font-size:12px;max-width:30ch;line-height:1.7;margin:0 0 18px}.primary{border:0;border-radius:5px;background:#d8ff43;color:#14220a;font-weight:750;padding:12px 24px;font-size:12px}.secondary{border:1px solid #627966;border-radius:5px;color:#d8eadc;background:#14201b;padding:10px 20px;font-size:12px;margin:7px}.bottom{position:absolute;bottom:4%;left:0;right:0;text-align:center;color:#7d9990;font:9px monospace;letter-spacing:1.4px;pointer-events:none}.announce{position:absolute;left:12%;right:12%;top:48%;text-align:center;font-size:13px;color:#e5ffc2;pointer-events:none}.actions{display:flex;flex-wrap:wrap;justify-content:center}.share-url{width:90%;margin-top:8px;background:#101f1a;color:#c9e9c0;border:1px solid #354e42;padding:8px;font-size:10px}.ad{position:absolute;inset:0;z-index:3;background:#0b1516f5;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}.ad strong{font-size:26px;letter-spacing:-1px}.ad p{font-size:12px;color:#9ab2a8;line-height:1.7;max-width:30ch}.ad-badge{font:9px monospace;letter-spacing:2px;color:#d8ff43;margin-bottom:30px}.status{position:absolute;bottom:9%;left:10%;right:10%;font-size:11px;text-align:center;color:#acbfb4}
+    .stage:has(.overlay:not([hidden])) .announce{top:auto;bottom:4%}
+    .stage:has(.overlay:not([hidden])):has(.announce:not(:empty)) .bottom{visibility:hidden}
+  </style>
+</head>
+<body>
+  <main class="stage">
+    <canvas id="game" tabindex="0" aria-label="Pulse Break. Move mouse, touch, or arrow keys to move the paddle. Click or press Space to launch."></canvas>
+    <div class="hud"><div><span class="label">SCORE</span><span class="value" id="score">00000</span></div><div class="hud-right"><span class="label">BEST <span id="best">0</span> / WAVE <span id="wave">01</span></span><span class="value" id="lives">● ● ●</span></div></div>
+    <div class="overlay" id="intro"><span class="eyebrow">JUMBY ARCADE / 001</span><h1 class="title">PULSE<span>BREAK.</span></h1><p>Find your rhythm.<br>Break the grid. Keep the rally alive.</p><button class="primary" id="start" disabled>Connecting…</button></div>
+    <div class="overlay" id="result" hidden><span class="eyebrow">END OF TRANSMISSION</span><h2 class="title" style="font-size:48px;letter-spacing:-3px">NICE<span>RUN.</span></h2><p id="result-score"></p><div class="actions"><button class="primary" id="continue">Continue · watch test ad</button><button class="secondary" id="restart">Play again ↗</button><button class="secondary" id="share">Share score</button></div><input id="share-url" class="share-url" aria-label="Score challenge URL" readonly hidden /></div>
+    <div class="announce" id="announce" role="status"></div>
+    <div class="bottom" id="hint">MOUSE / TOUCH / ← → &nbsp; · &nbsp; SPACE TO LAUNCH</div>
+    <div class="status" id="status" role="status"></div>
+  </main>
+  <script src="./jumby-game-id.js"></script>
+  <script src="https://runtime.jumby.app/sdk/v1/jumby-sdk.global.js"></script>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

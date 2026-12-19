@@ -12,6 +12,7 @@ export const GET: APIRoute = ({ site }) => {
 
   return Response.json({
     documentation: new URL("/agent-skills/", site),
+    promptLibrary: new URL("/prompt-library.md", site),
     layers,
     discovery: {
       cli: { list: "jumby skills list --json", read: "jumby skills read <slug> [file...] [--json]" },

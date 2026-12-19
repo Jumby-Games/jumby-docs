@@ -57,7 +57,7 @@ See [Agent Skills](/agent-skills/) for the catalog and MCP equivalents.
 
 ## Scaffold options
 
-- The default scaffold loads the hosted `jumby-sdk.global.js` as `window.JumbySDK`; there is no SDK clone or package install. Start with the [Orb Dash reference](/llms.txt) and keep `game/jumby-game-id.js` so the CLI can update the ID.
+- The default scaffold loads the hosted `jumby-sdk.global.js` as `window.JumbySDK`; there is no SDK clone or package install. Start with the [Pulse Break reference](/llms.txt) and keep `game/jumby-game-id.js` so the CLI can update the ID.
 - For non-interactive use, `jumby init` supports `--yes` and `--name`.
 - Opt into Vite and TypeScript with `--template minimal`, `react`, `phaser`, `pixi`, `three`, or `multiplayer`. These templates set `"resolveJsonModule": true` and import `jumby.config.json` to read `gameId`. While the SDK is not on npm, [build it from source](https://github.com/Jumby-Games/jumby-sdk) and pass `--sdk-path` (or set `JUMBY_SDK_PATH`) for these templates only.
 

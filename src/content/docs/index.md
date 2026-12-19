@@ -5,25 +5,28 @@ template: splash
 hero:
   title: Build games for Jumby
   actions:
-    - text: Read the quickstart
+    - text: Build your first game ↗
       link: /quickstart/
-    - text: SDK reference
-      link: /game-sdk/
+    - text: Try the SDK Playground
+      link: /sdk-playground/
       variant: secondary
 ---
 
-```text
-Build and publish a complete, playable browser game for Jumby: <your idea>.
-Read https://docs.jumby.games/llms.txt end to end and follow its recipe exactly.
-```
+Your idea, a coding agent, and a playable link. Everything you need to build, test, and ship a browser game.
 
-## Getting started
+## Start building
 
-- [Quickstart](/quickstart/)
-- [Agent Skills](/agent-skills/)
-- [MCP tools](/mcp/)
+- [Quickstart](/quickstart/) Connect your agent, playtest, and publish in three steps.
+- [Concepts](/concepts/) How your game, the SDK, and the player fit together.
+- [SDK Playground](/sdk-playground/) Play Pulse Break and trace every platform call.
 
-## Guides
+## Build with AI
+
+- [MCP tools](/mcp/) Connect your coding agent to Jumby.
+- [Agent Skills](/agent-skills/) Give your agent the right knowledge, on demand.
+- [Prompt Library](/prompt-library/) Ready-to-copy ideas, polish passes, and fixes.
+
+## Gameplay & SDK
 
 - [Player integration](/player-integration/)
 - [Loading screens & splash](/loading-and-splash/)
@@ -32,8 +35,11 @@ Read https://docs.jumby.games/llms.txt end to end and follow its recipe exactly.
 - [Leaderboards](/leaderboards/)
 - [Rewarded ads](/rewarded-ads/)
 - [Multiplayer](/multiplayer/)
-- [Publishing](/publishing/)
-- [Studio Analytics](/analytics/)
+
+## Ship & Grow
+
+- [Publishing](/publishing/) Take a private draft live, or roll back a release.
+- [Studio Analytics](/analytics/) Understand starts, replays, and runtime health.
 
 ## Reference
 
@@ -43,4 +49,4 @@ Read https://docs.jumby.games/llms.txt end to end and follow its recipe exactly.
 
 [AI build guide (llms.txt)](/llms.txt): the full recipe, contract, and a complete reference game for coding agents · [Full text](/llms-full.txt)
 
-**Next step:** [Start with the copyable AI prompt](/quickstart/).
+**Next step:** [Build your first game](/quickstart/).

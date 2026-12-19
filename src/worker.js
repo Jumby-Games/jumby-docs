@@ -20,6 +20,10 @@ function varyOnAccept(headers) {
 export default {
   async fetch(request, { ASSETS }) {
     const url = new URL(request.url);
+    const moved = { "/playground": "/sdk-playground/", "/playground/": "/sdk-playground/", "/playground/orb-dash.html": "/playground/pulse-break.html", "/custom-prompt/": "/prompt-library/", "/custom-prompt": "/prompt-library/", "/prompts/": "/prompt-library/", "/prompts": "/prompt-library/" };
+    if (["GET", "HEAD"].includes(request.method) && moved[url.pathname]) {
+      return Response.redirect(new URL(moved[url.pathname] + url.search, url), 301);
+    }
     const [, slug] = url.pathname.match(/^\/([a-z0-9-]+)?\/?$/) ?? [];
     if (!["GET", "HEAD"].includes(request.method) || (!slug && url.pathname !== "/")) {
       return ASSETS.fetch(request);
