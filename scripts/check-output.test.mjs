@@ -256,7 +256,10 @@ test("SDK Playground is dedicated, with game code and an explicitly simulated sh
   for (const label of ["Live events", "Source code", "Save best", "Submit score", "Rewarded Continue", "Test fail", "Pause", "Mute"]) assert.ok(html.includes(label), label);
   assert.ok(html.includes("Simulated shell"));
   const frame = await readFile(new URL("playground/pulse-break.html", dist), "utf8");
-  assert.ok(frame.includes('src="./pulse-mock.js"'));
+  const iframeUrl = "https://docs.jumby.games/playground/pulse-break/";
+  const frameScripts = [...frame.matchAll(/<script[^>]*src="([^"]+)"/g)]
+    .map(([, src]) => new URL(src, iframeUrl).pathname);
+  assert.deepEqual(frameScripts, ["/playground/pulse-mock.js", "/playground/main.js"]);
   assert.ok(!frame.includes("https://runtime.jumby.app"));
   for (const [asset, file] of [["main.js", "main.js"], ["engine.js", "engine.js"], ["pulse-mock.js", "mock-sdk.js"]]) {
     assert.equal(await readFile(new URL("playground/" + asset, dist), "utf8"), await readFile(new URL("../src/examples/pulse-break/" + file, import.meta.url), "utf8"));
