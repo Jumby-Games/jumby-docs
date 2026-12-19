@@ -467,6 +467,75 @@ test("Quickstart offers four agent setups and a skill-aware prompt builder", asy
   assert.throws(() => buildGamePrompt("Arcade", "Unknown"), /supported genre and renderer/);
 });
 
+test("Prompt Builder refreshes restored form values before displaying or copying the prompt", async () => {
+  const html = await readFile(new URL("quickstart/index.html", dist), "utf8");
+  const script = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)]
+    .map(([, code]) => code).find((code) => code.includes("jumby-prompt-builder"));
+  assert.ok(script, "built Prompt Builder script");
+
+  const form = { genre: "Arcade", renderer: "Vanilla JS", feature: [] };
+  const button = {};
+  const status = {};
+  let selected = false;
+  const output = { value: "", focus() {}, select() { selected = true; } };
+  const elements = { form, button, textarea: output, '[role="status"]': status };
+  const window = new EventTarget();
+  const scheduled = new Map();
+  let timer = 0;
+  window.setTimeout = (render) => { scheduled.set(++timer, render); return timer; };
+  window.clearTimeout = (id) => scheduled.delete(id);
+  const flush = () => {
+    for (const [id, render] of scheduled) {
+      scheduled.delete(id);
+      render();
+    }
+  };
+  let PromptBuilder;
+  const clipboard = { async writeText(text) { this.text = text; } };
+  runInNewContext(script, {
+    window,
+    navigator: { clipboard },
+    customElements: { define: (_name, element) => { PromptBuilder = element; } },
+    HTMLElement: class { querySelector(selector) { return elements[selector]; } },
+    FormData: class {
+      constructor(form) { this.form = form; }
+      get(name) { return this.form[name]; }
+      getAll(name) { return this.form[name]; }
+    },
+  });
+  const builder = new PromptBuilder();
+  builder.connectedCallback();
+  assert.equal(output.value, buildGamePrompt("Arcade", "Vanilla JS"));
+
+  Object.assign(form, { genre: "Puzzle", renderer: "Phaser", feature: ["Multiplayer"] });
+  flush();
+  assert.equal(output.value, buildGamePrompt("Puzzle", "Phaser", ["Multiplayer"]));
+
+  window.dispatchEvent(new Event("pageshow"));
+  Object.assign(form, { genre: "Strategy", renderer: "React", feature: [] });
+  flush();
+  assert.equal(output.value, buildGamePrompt("Strategy", "React"));
+
+  Object.assign(form, { genre: "Platformer", renderer: "PixiJS", feature: ["Levels"] });
+  await button.onclick();
+  assert.equal(clipboard.text, buildGamePrompt("Platformer", "PixiJS", ["Levels"]));
+  assert.equal(output.value, clipboard.text);
+
+  clipboard.writeText = async () => { throw new Error("Clipboard unavailable"); };
+  form.feature = [];
+  await button.onclick();
+  assert.equal(output.value, buildGamePrompt("Platformer", "PixiJS"));
+  assert.ok(selected);
+
+  window.dispatchEvent(new Event("pageshow"));
+  builder.disconnectedCallback();
+  assert.equal(scheduled.size, 0);
+  form.genre = "Arcade";
+  window.dispatchEvent(new Event("pageshow"));
+  assert.equal(scheduled.size, 0);
+  assert.equal(output.value, buildGamePrompt("Platformer", "PixiJS"));
+});
+
 test("root Markdown and discovery manifests match the docs and skill catalog", async () => {
   for (const slug of docs) {
     const markdown = await readFile(new URL(`${slug}.md`, dist), "utf8");

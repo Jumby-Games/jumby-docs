@@ -34,18 +34,42 @@ import { buildGamePrompt, features, genres, renderers } from "../game-prompt.mjs
   import { buildGamePrompt } from "../game-prompt.mjs";
 
   class PromptBuilder extends HTMLElement {
+    #cleanup?: () => void;
+
     connectedCallback() {
       const form = this.querySelector("form")!;
       const prompt = this.querySelector("textarea")!;
       const status = this.querySelector('[role="status"]')!;
 
-      form.onchange = () => {
+      const render = () => {
         const data = new FormData(form);
         prompt.value = buildGamePrompt(data.get("genre"), data.get("renderer"), data.getAll("feature"));
+      };
+      let timer: number | undefined;
+      const deferRender = () => {
+        window.clearTimeout(timer);
+        timer = window.setTimeout(render, 0);
+      };
+      const onPageShow = () => {
+        render();
+        deferRender();
+      };
+
+      render();
+      deferRender();
+      window.addEventListener("pageshow", onPageShow);
+      this.#cleanup = () => {
+        window.removeEventListener("pageshow", onPageShow);
+        window.clearTimeout(timer);
+      };
+
+      form.onchange = () => {
+        render();
         status.textContent = "";
       };
 
       this.querySelector("button")!.onclick = async () => {
+        render();
         try {
           await navigator.clipboard.writeText(prompt.value);
           status.textContent = "Prompt copied.";
@@ -55,6 +79,10 @@ import { buildGamePrompt, features, genres, renderers } from "../game-prompt.mjs
           status.textContent = "Could not copy automatically. Copy the selected prompt.";
         }
       };
+    }
+
+    disconnectedCallback() {
+      this.#cleanup?.();
     }
   }
 
