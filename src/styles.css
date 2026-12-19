@@ -30,7 +30,26 @@
   --sl-color-gray-2: #d6cde6;
   --sl-color-gray-3: #b9aacd;
   --art-field: #2a1d40;
+  --sl-content-width: 48rem;
+  --sl-sidebar-width: 16rem;
+  --sl-text-h1: 2.55rem;
 }
+
+:root:has(jumby-prompt-library, jumby-sdk-playground) { --sl-content-width: 90rem; }
+body { -webkit-font-smoothing: antialiased; }
+header.header { border-bottom:1px solid var(--jumby-border); background:#12081ff5; }
+.sidebar-pane { border-inline-end:1px solid var(--jumby-border); }
+.sidebar-content a { border-radius:5px; font-size:.85rem; padding-block:.4rem; }
+.sidebar-content a[aria-current="page"] { color:var(--jumby-lime); background:#7160ff24; font-weight:600; }
+.sidebar-content .large { font-size:.75rem; font-weight:650; color:var(--sl-color-gray-2); }
+.sidebar-content details { margin-block:.5rem; }
+.sl-markdown-content>p:first-child { color:var(--sl-color-gray-3); font-size:1.05rem; }
+.sl-markdown-content h2 { letter-spacing:-.035em; }
+.sl-markdown-content a { text-underline-offset:3px; }
+.content-panel { border-top-color:var(--jumby-border); }
+.right-sidebar-panel { font-size:.75rem; }
+button, a, summary, input, select { -webkit-tap-highlight-color:transparent; }
+:focus-visible { outline-color:var(--jumby-lime); }
 
 main h1,
 .sl-markdown-content :is(h2, h3) {
@@ -70,6 +89,7 @@ main:has(.landing-hero) {
   font-size: clamp(2.75rem, 6vw, 5.25rem);
   line-height: 1.02;
   text-wrap: initial;
+  font-family:var(--jumby-display);
 }
 
 .landing-tagline {
@@ -110,7 +130,7 @@ main:has(.landing-hero) {
 }
 
 .landing-art {
-  background: var(--art-field);
+  background: radial-gradient(ellipse,#7160ff38,transparent 65%);
   border-radius: 50% 50% 0 0;
 }
 
@@ -125,28 +145,18 @@ main:has(.landing-hero) {
 }
 
 .landing-hero ~ .sl-markdown-content {
-  max-width: 53rem;
+  max-width: none;
   margin-top: 2.5rem;
 }
 
-.landing-hero ~ .sl-markdown-content > ul {
-  list-style: none;
-  padding: 0;
-  border-top: 1px solid var(--jumby-border);
+.landing-hero ~ .sl-markdown-content > .sl-heading-wrapper {
+  margin-top: 3rem;
+  margin-bottom: 1.1rem;
 }
 
-.landing-hero ~ .sl-markdown-content > ul > li {
-  max-width: none;
-  margin: 0;
-  padding-block: 0.65rem;
-  border-bottom: 1px solid var(--jumby-border);
-}
-
-.landing-hero ~ .sl-markdown-content > ul a {
-  display: block;
-  width: fit-content;
-  font-weight: 700;
-  text-underline-offset: 0.18em;
+.landing-hero ~ .sl-markdown-content h2 {
+  font-size: clamp(1.6rem, 3vw, 2rem);
+  letter-spacing: -0.025em;
 }
 
 @media (max-width: 49.99rem) {

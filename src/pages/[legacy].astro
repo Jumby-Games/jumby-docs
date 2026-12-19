@@ -1,6 +1,9 @@
 ---
 export function getStaticPaths() {
   return [
+    { params: { legacy: "playground" }, props: { fallback: "/sdk-playground/", fragments: {} } },
+    { params: { legacy: "custom-prompt" }, props: { fallback: "/prompt-library/", fragments: {} } },
+    { params: { legacy: "prompts" }, props: { fallback: "/prompt-library/", fragments: {} } },
     {
       params: { legacy: "cookbook" },
       props: {
