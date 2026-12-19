@@ -1,0 +1,132 @@
+---
+import { buildGamePrompt, features, genres, renderers } from "../game-prompt.mjs";
+---
+
+<jumby-prompt-builder data-pagefind-ignore>
+  <form>
+    <div class="choices">
+      <label>Genre
+        <select name="genre">{genres.map((genre) => <option>{genre}</option>)}</select>
+      </label>
+      <label>Renderer
+        <select name="renderer">{Object.keys(renderers).map((renderer) => <option>{renderer}</option>)}</select>
+      </label>
+    </div>
+    <fieldset>
+      <legend>Features</legend>
+      <div class="choices">
+        {Object.keys(features).map((feature) => (
+          <label><input name="feature" type="checkbox" value={feature} /> {feature}</label>
+        ))}
+      </div>
+    </fieldset>
+    <label>Generated prompt
+      <textarea rows="9" readonly>{buildGamePrompt(genres[0], Object.keys(renderers)[0])}</textarea>
+    </label>
+    <div class="choices">
+      <button type="button">Copy prompt</button>
+      <span role="status"></span>
+    </div>
+  </form>
+</jumby-prompt-builder>
+
+<script>
+  import { buildGamePrompt } from "../game-prompt.mjs";
+
+  class PromptBuilder extends HTMLElement {
+    #cleanup?: () => void;
+
+    connectedCallback() {
+      const form = this.querySelector("form")!;
+      const prompt = this.querySelector("textarea")!;
+      const status = this.querySelector('[role="status"]')!;
+
+      const render = () => {
+        const data = new FormData(form);
+        prompt.value = buildGamePrompt(data.get("genre"), data.get("renderer"), data.getAll("feature"));
+      };
+      let timer: number | undefined;
+      const deferRender = () => {
+        window.clearTimeout(timer);
+        timer = window.setTimeout(render, 0);
+      };
+      const onPageShow = () => {
+        render();
+        deferRender();
+      };
+
+      render();
+      deferRender();
+      window.addEventListener("pageshow", onPageShow);
+      this.#cleanup = () => {
+        window.removeEventListener("pageshow", onPageShow);
+        window.clearTimeout(timer);
+      };
+
+      form.onchange = () => {
+        render();
+        status.textContent = "";
+      };
+
+      this.querySelector("button")!.onclick = async () => {
+        render();
+        try {
+          await navigator.clipboard.writeText(prompt.value);
+          status.textContent = "Prompt copied.";
+        } catch {
+          prompt.focus();
+          prompt.select();
+          status.textContent = "Could not copy automatically. Copy the selected prompt.";
+        }
+      };
+    }
+
+    disconnectedCallback() {
+      this.#cleanup?.();
+    }
+  }
+
+  customElements.define("jumby-prompt-builder", PromptBuilder);
+</script>
+
+<style>
+  jumby-prompt-builder {
+    display: block;
+    border: 1px solid var(--jumby-border);
+    border-radius: 0.6rem;
+    padding: 1rem;
+    background: var(--sl-color-gray-6);
+  }
+  .choices {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem 1rem;
+  }
+  .choices > *, legend, select, textarea { margin: 0; }
+  label { display: block; }
+  fieldset {
+    border: 1px solid var(--jumby-border);
+    border-radius: 0.35rem;
+    padding: 0.6rem;
+  }
+  label, legend, button { font-weight: 700; }
+  select, textarea, button {
+    background: var(--sl-color-black);
+    color: var(--sl-color-text);
+    border: 1px solid var(--jumby-border);
+    border-radius: 0.35rem;
+    font: inherit;
+    padding: 0.35rem 0.6rem;
+  }
+  select, textarea { color-scheme: dark; }
+  input { accent-color: var(--jumby-lime); }
+  textarea {
+    display: block;
+    width: 100%;
+    resize: vertical;
+    font-size: var(--sl-text-sm);
+  }
+  button { cursor: pointer; }
+  button:hover { border-color: var(--sl-color-text-accent); }
+</style>

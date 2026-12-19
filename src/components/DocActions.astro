@@ -1,29 +1,98 @@
 ---
 const { slug } = Astro.props;
+const markdown = `/${slug}.md`;
+const query = encodeURIComponent(`Read ${new URL(markdown, Astro.site).href} and help me use it to build a Jumby game.`);
+const mcpConfig = JSON.stringify({
+  mcpServers: { jumby: { url: "https://mcp.jumby.games/mcp" } },
+}, null, 2);
 ---
 
 <jumby-doc-actions data-pagefind-ignore>
-  <button type="button" hidden data-markdown={`/markdown/${slug}.md`}>
-    <svg class="copy-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <rect x="8" y="8" width="12" height="12" rx="2" />
-      <path d="M16 4H6a2 2 0 0 0-2 2v10" />
-    </svg>
-    <svg class="check-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="m5 12 4 4L19 6" />
-    </svg>
-    <span>Copy page</span>
-  </button>
+  <div class="actions" hidden>
+    <button type="button" data-markdown={markdown}>
+      <svg class="copy-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="8" y="8" width="12" height="12" rx="2" />
+        <path d="M16 4H6a2 2 0 0 0-2 2v10" />
+      </svg>
+      <svg class="check-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m5 12 4 4L19 6" />
+      </svg>
+      <span>Copy page</span>
+    </button>
+    <button class="toggle" type="button" aria-label="More page actions" aria-haspopup="menu" aria-expanded="false" aria-controls="page-actions">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="m6 9 6 6 6-6" />
+      </svg>
+    </button>
+    <div class="menu" id="page-actions" role="menu" aria-label="Page actions" hidden>
+      <button type="button" role="menuitem" tabindex="-1" data-copy-markdown>Copy Markdown</button>
+      <a role="menuitem" tabindex="-1" href={`https://claude.ai/new?q=${query}`} target="_blank" rel="noopener noreferrer">Open in Claude</a>
+      <a role="menuitem" tabindex="-1" href={`https://chatgpt.com/?q=${query}`} target="_blank" rel="noopener noreferrer">Open in ChatGPT</a>
+      <button type="button" role="menuitem" tabindex="-1" data-copy-mcp={mcpConfig}>Copy MCP config</button>
+    </div>
+  </div>
   <span role="status"></span>
 </jumby-doc-actions>
 
 <script>
   class DocActions extends HTMLElement {
+    #connection = new AbortController();
+
     connectedCallback() {
-      const button = this.querySelector("button")!;
+      this.#connection = new AbortController();
+      const { signal } = this.#connection;
+      const group = this.querySelector<HTMLElement>(".actions")!;
+      const button = this.querySelector<HTMLButtonElement>("[data-markdown]")!;
+      const toggle = this.querySelector<HTMLButtonElement>(".toggle")!;
+      const menu = this.querySelector<HTMLElement>(".menu")!;
+      const items = [...menu.querySelectorAll<HTMLElement>('[role="menuitem"]')];
       const label = button.querySelector("span")!;
       const status = this.querySelector('[role="status"]')!;
       let resetTimer: number | undefined;
-      button.hidden = false;
+      group.hidden = false;
+
+      const open = (position = 0) => {
+        toggle.setAttribute("aria-expanded", "true");
+        menu.hidden = false;
+        items[position].focus();
+      };
+
+      const close = (restoreFocus = false) => {
+        toggle.setAttribute("aria-expanded", "false");
+        menu.hidden = true;
+        if (restoreFocus) toggle.focus();
+      };
+
+      toggle.addEventListener("click", () => menu.hidden ? open() : close(), { signal });
+      toggle.addEventListener("keydown", (event) => {
+        if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+        event.preventDefault();
+        open(event.key === "ArrowDown" ? 0 : items.length - 1);
+      }, { signal });
+      group.addEventListener("keydown", (event) => {
+        if (!menu.hidden && event.key === "Escape") {
+          event.preventDefault();
+          close(true);
+          return;
+        }
+        if (!menu.contains(event.target as Node)) return;
+        const index = items.indexOf(document.activeElement as HTMLElement);
+        const next = {
+          ArrowDown: (index + 1) % items.length,
+          ArrowUp: (index - 1 + items.length) % items.length,
+          Home: 0,
+          End: items.length - 1,
+        }[event.key];
+        if (next === undefined) return;
+        event.preventDefault();
+        items[next].focus();
+      }, { signal });
+      this.addEventListener("focusout", (event) => {
+        if (!this.contains(event.relatedTarget as Node)) close();
+      }, { signal });
+      document.addEventListener("click", (event) => {
+        if (!this.contains(event.target as Node)) close();
+      }, { signal });
 
       const reset = () => {
         delete button.dataset.copied;
@@ -32,7 +101,7 @@ const { slug } = Astro.props;
         status.classList.remove("sr-only");
       };
 
-      button.addEventListener("click", async () => {
+      const copy = async (config?: string) => {
         if (button.getAttribute("aria-disabled") === "true") return;
         button.setAttribute("aria-disabled", "true");
         window.clearTimeout(resetTimer);
@@ -46,7 +115,9 @@ const { slug } = Astro.props;
         };
 
         try {
-          if (typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
+          if (config) {
+            await navigator.clipboard.writeText(config);
+          } else if (typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
             await navigator.clipboard.write([
               new ClipboardItem({
                 "text/plain": markdown().then((body) => new Blob([body], { type: "text/plain" })),
@@ -55,20 +126,35 @@ const { slug } = Astro.props;
           } else {
             await navigator.clipboard.writeText(await markdown());
           }
-          button.dataset.copied = "";
-          label.textContent = "Copied";
-          status.classList.add("sr-only");
-          status.textContent = "Page copied.";
+          if (!config) {
+            button.dataset.copied = "";
+            label.textContent = "Copied";
+            status.classList.add("sr-only");
+          }
+          status.textContent = config ? "MCP config copied." : "Page copied.";
           resetTimer = window.setTimeout(reset, 2000);
         } catch {
           const link = document.createElement("a");
-          link.href = url;
-          link.textContent = "Open the Markdown instead";
+          link.href = config ? "/mcp/" : url;
+          link.textContent = config ? "Open MCP setup instead" : "Open the Markdown instead";
           status.append("Could not copy. ", link, ".");
         } finally {
           button.removeAttribute("aria-disabled");
         }
-      });
+      };
+
+      button.addEventListener("click", () => void copy(), { signal });
+      menu.addEventListener("click", (event) => {
+        const item = (event.target as HTMLElement).closest<HTMLElement>('[role="menuitem"]');
+        if (!item) return;
+        close(true);
+        if (item.hasAttribute("data-copy-markdown")) void copy();
+        if (item.dataset.copyMcp) void copy(item.dataset.copyMcp);
+      }, { signal });
+    }
+
+    disconnectedCallback() {
+      this.#connection.abort();
     }
   }
 
@@ -93,6 +179,45 @@ const { slug } = Astro.props;
     min-height: 2.5rem;
     font-weight: 700;
     cursor: pointer;
+  }
+
+  .actions:not([hidden]) {
+    display: inline-flex;
+    position: relative;
+  }
+
+  [data-markdown] { border-radius: 0.35rem 0 0 0.35rem; }
+  .toggle { border-radius: 0 0.35rem 0.35rem 0; margin-inline-start: -1px; padding-inline: 0.65rem; }
+
+  .menu {
+    position: absolute;
+    z-index: 2;
+    inset-block-start: calc(100% + 0.3rem);
+    inset-inline-end: 0;
+    width: max-content;
+    min-width: 100%;
+    padding: 0.25rem;
+    border: 1px solid var(--jumby-border);
+    border-radius: 0.35rem;
+    background: var(--sl-color-gray-6);
+  }
+
+  .menu [role="menuitem"] {
+    display: block;
+    width: 100%;
+    padding: 0.35rem 0.65rem;
+    border: 0;
+    border-radius: 0.25rem;
+    min-height: auto;
+    color: var(--sl-color-text);
+    font: inherit;
+    text-align: start;
+    text-decoration: none;
+  }
+
+  .menu [role="menuitem"]:is(:hover, :focus-visible) {
+    background: var(--sl-color-accent-low);
+    color: var(--sl-color-text-accent);
   }
 
   button:hover {
