@@ -1,0 +1,179 @@
+---
+import game from "../examples/orb-dash/main.js?raw";
+---
+
+<jumby-sdk-playground data-pagefind-ignore>
+  <div role="tablist" aria-label="SDK playground">
+    <button type="button" role="tab" id="sdk-live" aria-selected="true" aria-controls="sdk-live-panel">Live playground</button>
+    <button type="button" role="tab" id="sdk-code" aria-selected="false" aria-controls="sdk-code-panel" tabindex="-1">View code</button>
+  </div>
+  <div role="tabpanel" id="sdk-live-panel" aria-labelledby="sdk-live">
+    <div class="live">
+      <iframe title="Play Orb Dash" loading="lazy" data-src="/playground/orb-dash.html"></iframe>
+      <div class="inspector">
+        <strong>SDK event log</strong>
+        <p>Play Orb Dash with touch or arrow keys, or try a test call. Scores and ads are simulated.</p>
+        <div class="controls">
+          <button type="button" data-command="save" disabled>Save score</button>
+          <button type="button" data-command="leaderboard" disabled>Submit leaderboard</button>
+          <button type="button" data-command="rewarded" disabled>Rewarded Continue</button>
+          <button type="button" data-command="pause" disabled>Pause</button>
+          <button type="button" data-command="mute" aria-pressed="false" disabled>Mute</button>
+          <button type="button" data-clear>Clear log</button>
+        </div>
+        <div class="log" role="log" aria-label="SDK events" tabindex="0">
+          <ol></ol>
+        </div>
+        <p class="empty" data-empty>No events yet.</p>
+      </div>
+    </div>
+  </div>
+  <div role="tabpanel" id="sdk-code-panel" aria-labelledby="sdk-code" hidden>
+    <div class="code-bar">
+      <strong>orb-dash/main.js</strong>
+      <button type="button" data-copy-code>Copy code</button>
+      <span role="status"></span>
+    </div>
+    <pre tabindex="0"><code>{game}</code></pre>
+  </div>
+</jumby-sdk-playground>
+
+<script>
+  class SdkPlayground extends HTMLElement {
+    #connection = new AbortController();
+
+    connectedCallback() {
+      this.#connection = new AbortController();
+      const { signal } = this.#connection;
+      const frame = this.querySelector("iframe")!;
+      const log = this.querySelector<HTMLElement>(".log")!;
+      const entries = log.querySelector("ol")!;
+      const empty = this.querySelector<HTMLElement>("[data-empty]")!;
+      const commands = this.querySelectorAll<HTMLButtonElement>("[data-command]");
+      const tabs = [...this.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+      const panels = this.querySelectorAll<HTMLElement>('[role="tabpanel"]');
+      const source = "jumby-playground";
+
+      const showTab = (active: number) => tabs.forEach((tab, index) => {
+        tab.setAttribute("aria-selected", String(index === active));
+        tab.tabIndex = index === active ? 0 : -1;
+        panels[index].hidden = index !== active;
+      });
+
+      tabs.forEach((tab, index) => {
+        tab.addEventListener("click", () => showTab(index), { signal });
+        tab.addEventListener("keydown", (event) => {
+          const next = { ArrowLeft: 1 - index, ArrowRight: 1 - index, Home: 0, End: 1 }[event.key];
+          if (next === undefined) return;
+          event.preventDefault();
+          showTab(next);
+          tabs[next].focus();
+        }, { signal });
+      });
+
+      window.addEventListener("message", (event) => {
+        if (event.origin !== location.origin || event.source !== frame.contentWindow) return;
+        const data = event.data;
+        if (data?.source !== source || data.type !== "sdk-event" || typeof data.method !== "string") return;
+        if (data.method === "game.ready") commands.forEach((button) => { button.disabled = false; });
+        const row = document.createElement("li");
+        row.textContent = `${data.method} ${JSON.stringify(data.payload)}`;
+        entries.append(row);
+        if (entries.childElementCount > 100) entries.firstElementChild?.remove();
+        empty.hidden = true;
+        log.scrollTop = log.scrollHeight;
+      }, { signal });
+      if (!frame.hasAttribute("src")) frame.src = frame.dataset.src!;
+
+      commands.forEach((button) => button.addEventListener("click", () => {
+        const command = button.dataset.command;
+        const muted = button.getAttribute("aria-pressed") !== "true";
+        if (command === "pause" || command === "resume") {
+          button.dataset.command = command === "pause" ? "resume" : "pause";
+          button.textContent = command === "pause" ? "Resume" : "Pause";
+        }
+        if (command === "mute") button.setAttribute("aria-pressed", String(muted));
+        frame.contentWindow?.postMessage({ source, type: "sdk-command", command, muted }, location.origin);
+      }, { signal }));
+
+      this.querySelector("[data-clear]")!.addEventListener("click", () => {
+        entries.replaceChildren();
+        empty.hidden = false;
+      }, { signal });
+
+      this.querySelector("[data-copy-code]")!.addEventListener("click", async () => {
+        const status = this.querySelector('[role="status"]')!;
+        try {
+          await navigator.clipboard.writeText(this.querySelector("code")!.textContent!);
+          status.textContent = "Code copied.";
+        } catch {
+          status.textContent = "Could not copy. Select the code to copy it.";
+        }
+      }, { signal });
+    }
+
+    disconnectedCallback() {
+      this.#connection.abort();
+    }
+  }
+
+  customElements.define("jumby-sdk-playground", SdkPlayground);
+</script>
+
+<style>
+  jumby-sdk-playground {
+    display: block;
+    border: 1px solid var(--jumby-border);
+    border-radius: 0.6rem;
+    background: var(--sl-color-gray-6);
+    padding: 0.85rem;
+  }
+  [role="tablist"], .controls, .code-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  button {
+    margin: 0;
+    border: 1px solid var(--jumby-border);
+    border-radius: 0.35rem;
+    padding: 0.3rem 0.55rem;
+    font: inherit;
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-text);
+    background: transparent;
+    cursor: pointer;
+  }
+  button:hover:not(:disabled), [aria-selected="true"], [aria-pressed="true"] {
+    color: var(--sl-color-text-accent);
+    border-color: var(--sl-color-text-accent);
+  }
+  button:disabled { opacity: 0.6; cursor: not-allowed; }
+  .live {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: 0.8rem;
+  }
+  iframe {
+    width: 100%;
+    min-height: 20rem;
+    margin: 0;
+    border: 1px solid var(--jumby-border);
+    border-radius: 0.35rem;
+    background: var(--sl-color-black);
+  }
+  .inspector { min-width: 0; margin: 0; }
+  p, .code-bar { font-size: var(--sl-text-sm); }
+  .log, pre {
+    background: var(--sl-color-black);
+    border-radius: 0.35rem;
+    padding: 0.65rem;
+    overflow: auto;
+  }
+  .log { height: 10rem; font: 0.75rem/1.5 monospace; overflow-wrap: anywhere; }
+  .log ol { margin: 0; padding-inline-start: 1.75rem; }
+  pre { max-height: 24rem; }
+  pre code { white-space: pre; }
+  .empty { color: var(--sl-color-gray-3); }
+</style>

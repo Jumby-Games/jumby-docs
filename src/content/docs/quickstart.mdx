@@ -4,6 +4,9 @@ description: Give an AI agent one prompt and get a playable game published on Ju
 ---
 
 import CopyPrompt from "../../components/CopyPrompt.astro";
+import SdkPlayground from "../../components/SdkPlayground.astro";
+import PromptBuilder from "../../components/PromptBuilder.astro";
+import { Tabs, TabItem } from "@astrojs/starlight/components";
 
 <CopyPrompt>
 
@@ -22,6 +25,70 @@ Reply with the play URL, the controls, and anything you could not verify.
 </CopyPrompt>
 
 Replace the text in angle brackets with your idea, paste the prompt into your coding agent, and approve sign-in when it asks. The prompt points the agent at [llms.txt](/llms.txt), which holds the full recipe and a complete reference game.
+
+## Pick your AI agent
+
+<Tabs>
+<TabItem label="Cursor">
+
+```json
+{
+  "mcpServers": {
+    "jumby": { "url": "https://mcp.jumby.games/mcp" }
+  }
+}
+```
+
+Save as `.cursor/mcp.json` in your project, then connect Jumby from MCP settings.
+
+</TabItem>
+<TabItem label="Claude Code">
+
+```sh
+claude mcp add --transport http jumby https://mcp.jumby.games/mcp
+```
+
+Run `/mcp` in Claude Code, select Jumby, and authenticate.
+
+</TabItem>
+<TabItem label="Windsurf">
+
+```json
+{
+  "mcpServers": {
+    "jumby": { "serverUrl": "https://mcp.jumby.games/mcp" }
+  }
+}
+```
+
+Add this to the MCP config in Cascade settings, then connect Jumby.
+
+</TabItem>
+<TabItem label="Codex">
+
+```sh
+codex mcp add jumby --url https://mcp.jumby.games/mcp
+codex mcp login jumby
+```
+
+Approve the connection in your browser when prompted.
+
+</TabItem>
+</Tabs>
+
+If you prefer local tools, use the [Jumby CLI setup](/cli/) instead.
+
+## Build a custom prompt
+
+Choose a game stack and features to get a prompt with the corresponding [Jumby skills](/agent-skills/).
+
+<PromptBuilder />
+
+## Interactive SDK playground
+
+Play Orb Dash and see the SDK calls it makes.
+
+<SdkPlayground />
 
 ## What the agent does
 
