@@ -33,7 +33,7 @@ const { group } = Astro.props;
   li { min-width: 0; }
   .landing-card {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     gap: .9rem;
     height: 100%;
     padding: 1.25rem 1rem;
@@ -52,10 +52,10 @@ const { group } = Astro.props;
     transform: translateY(-2px);
   }
   .landing-card:focus-visible { outline: 2px solid var(--jumby-lime); outline-offset: 4px; }
-  .card-copy { display: grid; gap: .35rem; padding-top: .3rem; }
+  .card-copy { display: grid; gap: .35rem; }
   .card-title { font-size: .95rem; font-weight: 750; line-height: 1.4; }
   .card-description { font-size: .83rem; line-height: 1.6; color: var(--sl-color-gray-3); }
-  .card-arrow { flex: none; margin: .4rem 0 0 auto; color: #9583b3; transition: color .18s, transform .18s; }
+  .card-arrow { flex: none; margin-left: auto; color: #9583b3; transition: color .18s, transform .18s; }
   .landing-card:hover .card-arrow, .landing-card:focus-visible .card-arrow { color: var(--jumby-lime); transform: translateX(2px); }
   @media (max-width: 65rem) { .landing-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 39rem) { .landing-cards { grid-template-columns: 1fr; gap: .7rem; } .landing-card { padding: 1rem; } }
