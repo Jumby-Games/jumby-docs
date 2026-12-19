@@ -16,10 +16,14 @@ window.addEventListener("message", ({ data }) => {
 
 | Topic | Contract |
 | --- | --- |
-| Frame | The shell loads an immutable build at `/g/<gameId>/<buildId>/index.html` on the configured runtime origin. The production frame has `sandbox="allow-scripts"` (no `allow-same-origin`) and allows fullscreen. |
-| Origin check | Its origin is opaque: the shell accepts messages only from its current iframe's `contentWindow` with `event.origin === "null"`. It replies to that window with `postMessage(message, "*")` because the opaque origin cannot be targeted by name. |
+| Published frame | On production, the shell loads `https://<slug>.jumby.app/g/<gameId>/<buildId>/index.html` with `sandbox="allow-scripts allow-same-origin"` and allows fullscreen. Each slug has its own origin, separate from `https://jumby.games`. The shell accepts messages from the current iframe's `contentWindow` and exact game origin, and targets that origin in replies. |
+| Shared runtime | Hosted playtest drafts use `https://runtime.jumby.app`. The preview frame and shared-runtime fallback use `sandbox="allow-scripts"`, without `allow-same-origin`. The shell checks the iframe window and opaque origin (`event.origin === "null"`), then replies to that window with `postMessage(message, "*")`. |
 
-This exception applies only to shell-to-game traffic. The SDK targets the exact configured shell origin and accepts messages only from that origin and `window.parent`.
+The wildcard exception applies only to replies to an opaque frame. The SDK always targets the exact configured **shell** origin and accepts messages only from that origin and `window.parent`.
+
+For production, pass `shellOrigin: "https://jumby.games"`, not the game origin. The hosted SDK script stays on `https://runtime.jumby.app/sdk/v1/jumby-sdk.global.js`.
+
+Keep build assets release-relative so the same files work under either runtime origin. Use the SDK's save methods for progress you expect to survive a move between origins; browser storage is scoped to an origin when available.
 
 | Topic | Contract |
 | --- | --- |

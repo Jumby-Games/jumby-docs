@@ -33,6 +33,7 @@ Read https://docs.jumby.games/llms.txt end to end and follow its recipe exactly.
 - [Rewarded ads](/rewarded-ads/)
 - [Multiplayer](/multiplayer/)
 - [Publishing](/publishing/)
+- [Studio Analytics](/analytics/)
 
 ## Reference
 

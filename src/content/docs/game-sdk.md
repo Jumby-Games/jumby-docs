@@ -15,12 +15,12 @@ console.log(jumby.mode, session.gameId);
 
 | Topic | Contract |
 | --- | --- |
-| Package | ESM or CommonJS; standalone script: `dist/jumby-sdk.global.js` exposes the singleton as `window.JumbySDK` and the class as `window.JumbySDK.Jumby`. |
+| Package | ESM or CommonJS; the [hosted browser bundle](https://runtime.jumby.app/sdk/v1/jumby-sdk.global.js) exposes the singleton as `window.JumbySDK` and the class as `window.JumbySDK.Jumby`. |
 | Instance | Use one per frame; import `{ Jumby }` and call `new Jumby()` for a separate instance. |
 | `initialize({ gameId, shellOrigin?, timeoutMs?, save? }): Promise<SessionContext>` | Nonblank `gameId`; use the assigned ID in production. `shellOrigin` is the exact trusted HTTP(S) origin with port if needed and no trailing slash: `https://jumby.games` for the live player, the local shell origin under `jumby dev`. Always pass it; the default `https://jumby.gg` is not the current player. |
-| `timeoutMs` | Defaults to 5,000 ms for the handshake and ordinary requests. |
+| `timeoutMs` | Defaults to 5,000 ms for the handshake and ordinary requests. Pass a positive 32-bit integer in milliseconds. |
 | Standalone | A top-level game initializes in `"standalone"` mode with session ID `local:<gameId>` and no shell capabilities. An iframe must complete the [v1 handshake](/iframe-bridge/): failure rejects initialization rather than falling back. |
-| Retry | You can retry a failed handshake. After success, `mode`, `gameId`, `session`, `capabilities`, and `hasCapability(method)` expose the established context. |
+| Retry | You can retry a failed handshake. An existing connection or successful initialization rejects a second call with `ALREADY_INITIALIZED`. After success, `mode`, `gameId`, `session`, `capabilities`, and `hasCapability(method)` expose the established context. |
 | Disposal | `dispose()` removes the listener and scroll lock, rejects pending work, and clears the session. Use a new instance after disposal. |
 
 ## Lifecycle and shell callbacks
@@ -80,6 +80,8 @@ jumby.on("game.audioMute", ({ muted }) => onAudioMute(muted));
 
 ## Analytics
 
+The hosted shell collects gameplay and runtime metrics from your lifecycle and feature calls without custom analytics code. Use the methods below for game-specific events, not to duplicate [automatic shell telemetry](/analytics/).
+
 | Topic | Contract |
 | --- | --- |
 | Analytics | `jumby.analytics` methods return `Promise<void>` and no-op if `analytics.track` is unavailable. Use JSON-valued properties without personal data. |
@@ -114,7 +116,7 @@ jumby.on("game.audioMute", ({ muted }) => onAudioMute(muted));
 
 | Method | Returns |
 | --- | --- |
-| `jumby.save.get<T = JsonValue>(key: string)` | `Promise<T \| undefined>`; missing keys return `undefined`. The optional type argument is available with [SDK PR #7](https://github.com/Jumby-Games/jumby-sdk/pull/7) or newer. |
+| `jumby.save.get<T = JsonValue>(key: string)` | `Promise<T \| undefined>`; missing keys return `undefined`. The optional type argument does not validate stored data. |
 | `jumby.save.set(key: string, value: JsonValue)` | `Promise<void>` |
 | `jumby.save.delete(key: string)` | `Promise<void>` |
 | `jumby.save.getAll()` | `Promise<Record<string, JsonValue>>` |
@@ -165,7 +167,7 @@ jumby.on("game.audioMute", ({ muted }) => onAudioMute(muted));
 | --- | --- |
 | Project progression | `jumby.config.json` can declare `"progression": "levels"` for [CLI validation](/cli/#progression-validation); it does not configure the SDK at runtime. |
 | `LevelsOptions.mode`, `levels` | Discriminated options: sequential allows an omitted manifest, chapter/open/manual require one, daily forbids one. |
-| `LevelDefinition` | `{ id: string, name?: string, chapter?: string, requires?: readonly string[] }`; manifest is readonly, IDs are unique and nonblank, prerequisites must be other manifest IDs. Choose a reachable order; optional `name` labels the level in Jumby Playtest ([SDK PR #8](https://github.com/Jumby-Games/jumby-sdk/pull/8)). |
+| `LevelDefinition` | `{ id: string, name?: string, chapter?: string, requires?: readonly string[] }`; manifest is readonly, IDs are unique and nonblank, prerequisites must be other manifest IDs. Choose a reachable order; optional `name` labels the level in Jumby Playtest. |
 | `LevelsOptions.metrics` | `Readonly<Record<string, "higher" \| "lower">>`; directed metrics keep the best finite number; others keep the latest supplied JSON value. Unspecified keys keep prior values. |
 | `LevelRecord` | `{ status: "locked" \| "unlocked" \| "completed", attempts: number, completedAt: string \| null, metrics?: LevelMetrics }`; the date is the first completion's ISO UTC timestamp or `null`. |
 | `LevelMetrics` | `Record<string, JsonValue>`; no built-in rating or scoring schema. |
@@ -305,7 +307,7 @@ Use a preview SDK build with multiplayer support; hosted play supports guests an
 
 ## Playtest
 
-Optional Playtest bridge hooks ([SDK PR #8](https://github.com/Jumby-Games/jumby-sdk/pull/8)) let Jumby Playtest (`jumby dev` and hosted `/playtest/<token>` drafts) inspect declared levels and economy state and drive playtest actions without affecting live gameplay.
+Optional Playtest bridge hooks let Jumby Playtest (`jumby dev` and hosted `/playtest/<token>` drafts) inspect declared levels and economy state and drive playtest actions without affecting live gameplay.
 
 ```ts
 const off = jumby.playtest.register({

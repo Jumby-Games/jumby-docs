@@ -61,6 +61,10 @@ Load the hosted SDK for Vanilla JS as shown in the [shared recipe](/llms.txt), o
 
 Call `jumby.start()` from the game's Start handler and apply shell mute to your audio bus (Three.js rendering itself has no audio).
 
+The public player frames the game from `https://<slug>.jumby.app`, while the shell is still `https://jumby.games`. Keep asset URLs relative to the build and load the SDK script from the [shared runtime](/iframe-bridge/#participants-and-validation).
+
+The shell [collects standard gameplay metrics](/analytics/) from the lifecycle without extra tracking scripts.
+
 ## Web Audio does not play
 
 Resume the context inside a game click before any `await`; a shell click does not unlock it. Route audio through the game's master gain and preserve shell mute.

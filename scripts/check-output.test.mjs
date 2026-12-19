@@ -19,6 +19,7 @@ const docs = [
   "rewarded-ads",
   "multiplayer",
   "publishing",
+  "analytics",
   "game-sdk",
   "iframe-bridge",
   "cli",
@@ -90,6 +91,9 @@ test("llms.txt indexes clean Markdown exports for every guide", async () => {
   const index = await readFile(new URL("llms.txt", dist), "utf8");
   const reference = await readFile(new URL("../src/examples/orb-dash/main.js", import.meta.url), "utf8");
   assert.ok(index.startsWith("# Jumby: build and publish a browser game\n"));
+  for (const term of ["fix-my-game", "jumby-mobile-performance-and-audio", "Studio Analytics", "automatic shell telemetry", "<slug>.jumby.app"]) {
+    assert.ok(index.includes(term), term);
+  }
   assert.ok(index.includes("```js\n" + reference.trimEnd() + "\n```"));
   for (const term of ["jumby.initialize({ gameId: GAME_ID, shellOrigin: SHELL_ORIGIN })", 'jumby init my-game --yes --name "My Game"', "game/jumby-game-id.js", "resolveJsonModule: true", "jumby.save.get<T>(key)", "jumby validate --strict", "jumby publish", "playtest_game", "get_playtest_feedback", "/playtest/<token>", "Promote to Live", "publish_game", "INCOMPATIBLE_GAME"]) {
     assert.ok(index.includes(term), term);
@@ -304,7 +308,7 @@ test("agent skills are discoverable through the CLI and MCP", async () => {
       .replace(/&(?:lt|#x3c|#60);/gi, "<")
       .replace(/&(?:gt|#x3e|#62);/gi, ">");
     const terms = [
-      "12 bundled", "jumby skills list [--json]", "jumby skills read <slug> [file...] [--json]",
+      "category", "tags", "jumby skills list --json", "jumby skills read <slug> [file...] [--json]",
       "list_skills", "read_skill", "No login",
     ];
     for (const term of terms) {
@@ -357,11 +361,11 @@ test("MCP exports the connection tabs, tools, prompts, and browser SDK URL", asy
     "list_skills", "read_skill",
     "get_sdk_documentation", "validate_game", "get_build_status", "get_publish_status",
     "playtest_game", "get_playtest_feedback",
-    "publish_game", "set_game_cover", "rollback_release", "get_game_analytics",
+    "publish_game", "unpublish_game", "delete_game", "set_game_cover", "rollback_release", "get_game_analytics",
     "get_level_funnel", "get_runtime_errors", "get_leaderboard", "reset_test_save",
   ]);
   assert.deepEqual(rows(prompts), [
-    "create-jumby-game", "add-levels", "add-multiplayer", "debug-game-funnel",
+    "create-jumby-game", "add-levels", "add-multiplayer", "debug-game-funnel", "fix-my-game",
   ]);
   assert.ok(markdown.includes("https://mcp.jumby.games/mcp"));
   assert.ok(markdown.includes("https://runtime.jumby.app/sdk/v1/jumby-sdk.global.js"));

@@ -14,6 +14,7 @@ export const sidebar = [
       "rewarded-ads",
       "multiplayer",
       "publishing",
+      "analytics",
     ],
   },
   {
