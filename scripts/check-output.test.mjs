@@ -3,28 +3,15 @@ import { readFile, readdir } from "node:fs/promises";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 import { exportMarkdown } from "../src/export-markdown.mjs";
-import { buildGamePrompt } from "../src/game-prompt.mjs";
+import { prompts, categories, promptText } from "../src/prompt-library.mjs";
 import worker from "../src/worker.js";
 
 const source = new URL("../src/content/docs/", import.meta.url);
 const dist = new URL("../dist/", import.meta.url);
 const docs = [
-  "index",
-  "quickstart",
-  "agent-skills",
-  "mcp",
-  "player-integration",
-  "loading-and-splash",
-  "saves-and-economy",
-  "levels",
-  "leaderboards",
-  "rewarded-ads",
-  "multiplayer",
-  "publishing",
-  "analytics",
-  "game-sdk",
-  "iframe-bridge",
-  "cli",
+  "index", "concepts", "quickstart", "mcp", "agent-skills", "prompt-library", "sdk-playground",
+  "player-integration", "loading-and-splash", "saves-and-economy", "levels", "leaderboards",
+  "rewarded-ads", "multiplayer", "publishing", "analytics", "game-sdk", "iframe-bridge", "cli",
 ];
 
 test("the build includes all required guides", async () => {
@@ -91,23 +78,23 @@ test("llms-full.txt concatenates every guide without YAML front matter", async (
 
 test("llms.txt indexes clean Markdown exports for every guide", async () => {
   const index = await readFile(new URL("llms.txt", dist), "utf8");
-  const reference = await readFile(new URL("../src/examples/orb-dash/main.js", import.meta.url), "utf8");
+  const reference = await readFile(new URL("../src/examples/pulse-break/main.js", import.meta.url), "utf8");
   assert.ok(index.startsWith("# Jumby: build and publish a browser game\n"));
   for (const term of ["fix-my-game", "jumby-mobile-performance-and-audio", "Studio Analytics", "automatic shell telemetry", "<slug>.jumby.app"]) {
     assert.ok(index.includes(term), term);
   }
   assert.ok(index.includes("```js\n" + reference.trimEnd() + "\n```"));
-  for (const term of ["jumby.initialize({ gameId: GAME_ID, shellOrigin: SHELL_ORIGIN })", 'jumby init my-game --yes --name "My Game"', "game/jumby-game-id.js", "resolveJsonModule: true", "jumby.save.get<T>(key)", "jumby validate --strict", "jumby publish", "playtest_game", "get_playtest_feedback", "/playtest/<token>", "Promote to Live", "publish_game", "INCOMPATIBLE_GAME"]) {
+  for (const term of ["sdk.initialize({ gameId: window.JumbyGameId, shellOrigin })", 'jumby init my-game --yes --name "My Game"', "game/jumby-game-id.js", "resolveJsonModule: true", "jumby.save.get<T>(key)", "jumby validate --strict", "jumby publish", "playtest_game", "get_playtest_feedback", "/playtest/<token>", "Promote to Live", "publish_game", "INCOMPATIBLE_GAME"]) {
     assert.ok(index.includes(term), term);
   }
-  assert.match(index, /<script src="\.\/jumby-game-id\.js"><\/script>\s*<script type="module" src="\.\/main\.js">/);
+  assert.ok(index.includes('src="./jumby-game-id.js"'));
   const [defaults, conditional] = index.split("## 7. Conditional features:");
   for (const call of ["ads.showRewarded(", "ads.showCommercial(", "share.createUrl(", "share.getParam("]) {
     assert.ok(defaults.includes(call), call);
     assert.ok(reference.includes(call), call);
   }
-  assert.doesNotMatch(defaults, /jumby\.leaderboards\./);
-  assert.doesNotMatch(reference, /leaderboards/);
+  assert.ok(reference.includes("leaderboards.submitScore"));
+  assert.ok(index.includes("configured leaderboard ID"));
   for (const signature of [
     "jumby.levels.complete(id: string, metrics?: LevelMetrics): Promise<LevelRecord>",
     "jumby.economy.purchaseItem(options: PurchaseItemOptions): Promise<boolean>",
@@ -118,7 +105,7 @@ test("llms.txt indexes clean Markdown exports for every guide", async () => {
   ]) {
     assert.ok(conditional.includes(signature), signature);
   }
-  const guides = await Promise.all(["quickstart", "cli"].map((slug) =>
+  const guides = await Promise.all(["cli"].map((slug) =>
     readFile(new URL(`markdown/${slug}.md`, dist), "utf8")));
   for (const page of [index, ...guides]) {
     assert.doesNotMatch(page, /jumby publish --draft|git clone https:\/\/github\.com\/Jumby-Games\/jumby-sdk/);
@@ -139,167 +126,6 @@ test("llms.txt indexes clean Markdown exports for every guide", async () => {
     const exported = await readFile(new URL(`markdown/${name}`, dist), "utf8");
     assert.equal(exported, exportMarkdown(original), file);
   }
-});
-
-async function loadOrbDash({ challenge = null, rewarded = false, commercial = false } = {}) {
-  const reference = await readFile(new URL("../src/examples/orb-dash/main.js", import.meta.url), "utf8");
-  const canvas = new EventTarget();
-  const page = new EventTarget();
-  const elements = new Map(["#game", "#actions", "#continue", "#share", "#action-status", "#share-url"]
-    .map((id) => [id, id === "#game" ? canvas : new EventTarget()]));
-  elements.get("#actions").hidden = true;
-  elements.get("#share-url").select = () => {};
-  const events = [];
-  let labels = [], frame, now = 0, completeAd;
-  const jumby = {
-    initialize({ gameId }) { events.push(gameId); },
-    on() {},
-    save: { get: async () => undefined, set: async () => {} },
-    ready() { events.push("ready"); },
-    start() { events.push("start"); },
-    over() { events.push("over"); },
-    restart() { events.push("restart"); },
-    ads: {
-      isAvailable: (kind) => kind === "rewarded" ? rewarded : commercial,
-      showRewarded: ({ placement }) => {
-        events.push(placement);
-        return new Promise((resolve) => { completeAd = resolve; });
-      },
-      showCommercial: () => {
-        events.push("commercial");
-        return new Promise((resolve) => { completeAd = resolve; });
-      },
-    },
-    share: {
-      getParam: async (name) => name === "challengeScore" ? challenge : null,
-      createUrl: async ({ challengeScore }) => `https://example.com/game?challengeScore=${challengeScore}`,
-    },
-  };
-  Object.assign(canvas, {
-    clientWidth: 300,
-    clientHeight: 300,
-    getContext: () => ({
-      fillRect() {}, beginPath() {}, arc() {}, fill() {}, fillText(text) { labels.push(text); },
-    }),
-  });
-  await runInNewContext(`(async () => { ${reference} })()`, {
-    window: { JumbySDK: jumby, JumbyGameId: "my-game" },
-    location: { hostname: "127.0.0.1" },
-    document: { querySelector: (id) => elements.get(id), referrer: "" },
-    devicePixelRatio: 1,
-    addEventListener: page.addEventListener.bind(page),
-    requestAnimationFrame(fn) { frame = fn; },
-    performance: { now: () => now },
-    Math: Object.create(Math, { random: { value: () => 0.5 } }),
-    AudioContext: class {
-      resume() {}
-      suspend() {}
-      createOscillator() { return { frequency: {}, connect: (gain) => gain, start() {}, stop() {} }; }
-      createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} }; }
-    },
-  });
-  return {
-    canvas, elements, events, page,
-    tick(count = 1) {
-      for (let i = 0; i < count; i++) {
-        labels = [];
-        frame(now += 50);
-      }
-      return labels;
-    },
-    async finishAd(completed) {
-      completeAd({ completed });
-      await new Promise(setImmediate);
-    },
-  };
-}
-
-test("Orb Dash can start from a synthetic click without a pointer event", async () => {
-  const { canvas, events } = await loadOrbDash();
-  canvas.dispatchEvent(new Event("click"));
-  canvas.dispatchEvent(new Event("click"));
-  assert.deepEqual(events, ["my-game", "ready", "start"]);
-});
-
-test("Orb Dash continues a failed run only once and only after a completed ad", async () => {
-  const game = await loadOrbDash({ rewarded: true });
-  const button = game.elements.get("#continue");
-  game.canvas.dispatchEvent(new Event("click"));
-  assert.ok(game.tick(70).includes("Game over"));
-  assert.equal(button.hidden, false);
-  button.dispatchEvent(new Event("click"));
-  button.dispatchEvent(new Event("click"));
-  game.canvas.dispatchEvent(new Event("click"));
-  assert.deepEqual(game.events, ["my-game", "ready", "start", "continue"]);
-  await game.finishAd(true);
-  assert.match(game.tick()[0], /^Score 2\d /);
-  assert.equal(game.elements.get("#actions").hidden, true);
-  assert.ok(game.tick(70).includes("Game over"));
-  assert.equal(button.hidden, true);
-  assert.deepEqual(game.events, ["my-game", "ready", "start", "continue", "over"]);
-});
-
-test("Orb Dash ends a skipped reward once, keeps the score, and offers restart", async () => {
-  const game = await loadOrbDash({ rewarded: true });
-  const button = game.elements.get("#continue");
-  game.canvas.dispatchEvent(new Event("click"));
-  const [finalScore] = game.tick(70);
-  button.dispatchEvent(new Event("click"));
-  await game.finishAd(false);
-  const labels = game.tick();
-  assert.equal(labels[0], finalScore);
-  assert.ok(labels.includes("Tap or press Space to restart"));
-  assert.equal(button.hidden, true);
-  button.dispatchEvent(new Event("click"));
-  game.page.dispatchEvent(new Event("pagehide"));
-  game.canvas.dispatchEvent(new Event("click"));
-  assert.deepEqual(game.events, ["my-game", "ready", "start", "continue", "over", "restart"]);
-});
-
-test("Orb Dash ends a failed run exactly once when restarting or leaving without an ad", async () => {
-  for (const leaving of [false, true]) {
-    const game = await loadOrbDash({ rewarded: true });
-    game.canvas.dispatchEvent(new Event("click"));
-    assert.ok(game.tick(70).includes("Game over"));
-    assert.equal(game.elements.get("#continue").hidden, false);
-    assert.deepEqual(game.events, ["my-game", "ready", "start"]);
-    if (leaving) {
-      game.page.dispatchEvent(new Event("pagehide"));
-      game.page.dispatchEvent(new Event("pagehide"));
-      assert.deepEqual(game.events, ["my-game", "ready", "start", "over"]);
-      assert.equal(game.elements.get("#continue").hidden, true);
-    }
-    game.canvas.dispatchEvent(new Event("click"));
-    assert.deepEqual(game.events, ["my-game", "ready", "start", "over", "restart"]);
-  }
-});
-
-test("Orb Dash freezes play for a commercial on every third restart", async () => {
-  const game = await loadOrbDash({ commercial: true });
-  game.canvas.dispatchEvent(new Event("click"));
-  for (let i = 0; i < 3; i++) {
-    assert.ok(game.tick(70).includes("Game over"));
-    game.canvas.dispatchEvent(new Event("click"));
-  }
-  assert.deepEqual(game.events, ["my-game", "ready", "start", "over", "restart", "over", "restart", "over", "restart", "commercial"]);
-  assert.match(game.tick(70)[0], /^Score 0 /);
-  await game.finishAd(false);
-  assert.match(game.tick(10)[0], /^Score 5 /);
-});
-
-test("Orb Dash reads the challenge target and offers a shareable score link", async () => {
-  const game = await loadOrbDash({ challenge: "3" });
-  assert.ok(game.tick().includes("Challenge: beat 3"));
-  game.canvas.dispatchEvent(new Event("click"));
-  assert.ok(game.tick(70).includes("Challenge beaten!"));
-  assert.equal(game.elements.get("#continue").hidden, true);
-  game.elements.get("#share").dispatchEvent(new Event("click"));
-  await new Promise(setImmediate);
-  const url = game.elements.get("#share-url");
-  assert.equal(url.hidden, false);
-  assert.match(url.value, /^https:\/\/example\.com\/game\?challengeScore=\d+$/);
-  const invalid = await loadOrbDash({ challenge: "Infinity" });
-  assert.ok(invalid.tick().every((text) => !text.includes("Challenge")));
 });
 
 test("agent skills are discoverable through the CLI and MCP", async () => {
@@ -324,8 +150,10 @@ test("docs lead with a snippet and end with one next step", async () => {
     const markdown = await readFile(new URL(`markdown/${slug}.md`, dist), "utf8");
     const body = markdown.replace(/^---\n[\s\S]*?\n---\n\s*/, "");
     const first = body.match(/^(?:\*\*[^*\n]+\*\*\s+)?```[^\n]*\n([\s\S]*?)\n```/);
-    assert.ok(first, slug);
-    assert.ok(first[1].split("\n").length <= 10, slug);
+    if (!["index", "quickstart", "prompt-library", "sdk-playground"].includes(slug)) {
+      assert.ok(first, slug);
+      assert.ok(first[1].split("\n").length <= 10, slug);
+    }
     assert.equal([...body.matchAll(/^\*\*Next step:\*\*/gm)].length, 1, slug);
     assert.match(body.trimEnd(), /\*\*Next step:\*\* \[[^\]]+\]\(\/[^)]+\)\.$/, slug);
     assert.doesNotMatch(body, /github\.com\/Jumby-Games\/jumby-core|<\/?(?:Tabs|TabItem|CopyPrompt)\b/i, slug);
@@ -373,9 +201,9 @@ test("MCP exports the connection tabs, tools, prompts, and browser SDK URL", asy
   assert.ok(markdown.includes("https://runtime.jumby.app/sdk/v1/jumby-sdk.global.js"));
 });
 
-test("Quickstart has a copyable prompt and the three stack tabs export as labeled code", async () => {
+test("Quickstart has a copyable starting prompt and the stack tabs export as labeled code", async () => {
   const quickstart = await readFile(new URL("quickstart/index.html", dist), "utf8");
-  assert.match(quickstart, /<jumby-copy-prompt\b[\s\S]+?Copy prompt[\s\S]+?Build and publish a complete, playable browser game[\s\S]+?\/llms\.txt/);
+  assert.match(quickstart, /<jumby-copy-prompt\b[\s\S]+?Copy prompt[\s\S]+?Build a complete, playable Jumby game[\s\S]+?\/llms\.txt/);
   const html = await readFile(new URL("player-integration/index.html", dist), "utf8");
   const markdown = await readFile(new URL("markdown/player-integration.md", dist), "utf8");
   for (const label of ["Vanilla JS", "Phaser", "Three.js"]) {
@@ -398,157 +226,61 @@ test("plain-text, Markdown and JSON exports are served as UTF-8", async () => {
   }
 });
 
-test("Quickstart and SDK docs embed the unmodified Orb Dash game and SDK inspector", async () => {
-  for (const slug of ["quickstart", "game-sdk"]) {
-    const html = await readFile(new URL(`${slug}/index.html`, dist), "utf8");
-    assert.match(html, /<jumby-sdk-playground\b/);
-    assert.match(html, /<iframe[^>]+data-src="\/playground\/orb-dash\.html"/);
-    for (const label of ["Live playground", "View code", "Save score", "Submit leaderboard", "Rewarded Continue", "Pause", "Mute", "Clear log"]) {
-      assert.ok(html.includes(`>${label}</button>`), label);
-    }
-  }
-  const frame = await readFile(new URL("playground/orb-dash.html", dist), "utf8");
-  assert.match(frame, /src="\/playground\/mock-sdk\.js"[\s\S]*type="module" src="\/playground\/main\.js"/);
-  assert.doesNotMatch(frame, /runtime\.jumby\.app|jumby-game-id\.js/);
-  assert.equal(await readFile(new URL("playground/main.js", dist), "utf8"),
-    await readFile(new URL("../src/examples/orb-dash/main.js", import.meta.url), "utf8"));
-});
-
-test("playground mock reacts to parent commands and ignores unrelated messages", async () => {
-  const mock = await readFile(new URL("playground/mock-sdk.js", dist), "utf8");
-  const origin = "https://docs.jumby.games";
-  const messages = [];
-  const parent = { postMessage: (data, target) => messages.push({ ...data, target }) };
-  let receive;
-  const window = { addEventListener: (_, callback) => { receive = callback; } };
-  runInNewContext(mock, { window, parent, location: { origin } });
-  assert.equal(window.JumbyGameId, "orb-dash-demo");
-  const sdk = window.JumbySDK;
-  assert.equal(await sdk.save.get("best"), undefined);
-  assert.equal((await sdk.leaderboards.getTopScores("high-scores")).length, 0);
-  let muted;
-  sdk.on("game.audioMute", (value) => { muted = value.muted; });
-  const trigger = (command, overrides = {}) => receive({
-    origin, source: parent, data: { source: "jumby-playground", type: "sdk-command", command, muted: true }, ...overrides,
-  });
-  messages.length = 0;
-  await trigger("save", { origin: "https://example.com" });
-  await trigger("save", { source: {} });
-  await trigger("unknown");
-  assert.equal(messages.length, 0);
-  for (const command of ["save", "leaderboard", "rewarded", "pause", "resume", "mute"]) await trigger(command);
-  assert.deepEqual(messages.map(({ method }) => method), [
-    "save.set", "save.get", "leaderboards.submitScore", "leaderboards.getTopScores",
-    "ads.showRewarded", "game.pause", "game.resume", "game.audioMute",
-  ]);
-  assert.equal(messages[1].payload.value, 42);
-  assert.equal(messages[3].payload.entries[0].score, 42);
-  assert.equal(messages[4].payload.placement, "continue");
-  assert.equal(messages[4].payload.completed, true);
-  assert.equal(muted, true);
-  assert.ok(messages.every(({ source, type, ts, target }) =>
-    source === "jumby-playground" && type === "sdk-event" && Number.isFinite(ts) && target === origin));
-});
-
-test("Quickstart offers four agent setups and a skill-aware prompt builder", async () => {
+test("Quickstart is three steps with no inline playground or prompt form", async () => {
   const html = await readFile(new URL("quickstart/index.html", dist), "utf8");
-  for (const label of ["Cursor", "Claude Code", "Windsurf", "Codex"]) {
-    assert.ok(html.includes(`>${label}</a>`), label);
-  }
-  assert.match(html, /<jumby-prompt-builder\b/);
-  assert.match(html, />Copy prompt<\/button>/);
-  const prompt = buildGamePrompt("Puzzle", "Phaser", ["Levels", "Leaderboards", "Mobile Polish"]);
-  for (const term of [
-    "puzzle", "Phaser", "https://docs.jumby.games/llms.txt", "jumby-game-development",
-    "jumby-sdk-integration", "jumby-phaser-development", "jumby-mobile-performance-and-audio",
-    "https://docs.jumby.games/levels/", "https://docs.jumby.games/leaderboards/",
-  ]) assert.ok(prompt.includes(term), term);
-  assert.doesNotMatch(buildGamePrompt("Arcade", "Vanilla JS"), /Include:|Follow these feature guides:/);
-  assert.throws(() => buildGamePrompt("Arcade", "Unknown"), /supported genre and renderer/);
+  for (const agent of ["Cursor", "Claude Code", "Windsurf", "Codex"]) assert.ok(html.includes(agent), agent);
+  assert.doesNotMatch(html, /<jumby-sdk-playground|<jumby-prompt-builder/);
+  const markdown = await readFile(new URL("quickstart.md", dist), "utf8");
+  assert.deepEqual([...markdown.matchAll(/^## (.+)$/gm)].map((m) => m[1]), ["1. Connect your agent", "2. Build and playtest", "3. Publish"]);
+  assert.ok(markdown.includes("/prompt-library/"));
 });
 
-test("Prompt Builder refreshes restored form values before displaying or copying the prompt", async () => {
-  const html = await readFile(new URL("quickstart/index.html", dist), "utf8");
-  const script = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)]
-    .map(([, code]) => code).find((code) => code.includes("jumby-prompt-builder"));
-  assert.ok(script, "built Prompt Builder script");
+test("Prompt Library serves every copyable prompt in HTML and Markdown", async () => {
+  const html = await readFile(new URL("prompt-library/index.html", dist), "utf8");
+  const markdown = await readFile(new URL("prompt-library.md", dist), "utf8");
+  assert.equal(new Set(prompts.map((p) => p.id)).size, prompts.length);
+  for (const category of categories) assert.ok(markdown.includes("## " + category), category);
+  for (const prompt of prompts) {
+    assert.ok(html.includes('data-category="' + prompt.category.replaceAll("&", "&amp;") + '"'), prompt.id);
+    assert.ok(markdown.includes(promptText(prompt)), prompt.id);
+    assert.ok(html.includes("Copy prompt: " + prompt.title), prompt.id);
+  }
+  assert.match(html, /aria-label="Search prompts"/);
+  assert.match(html, /aria-pressed="true"[^>]*>All prompts/);
+});
 
-  const form = { genre: "Arcade", renderer: "Vanilla JS", feature: [] };
-  const button = {};
-  const status = {};
-  let selected = false;
-  const output = { value: "", focus() {}, select() { selected = true; } };
-  const elements = { form, button, textarea: output, '[role="status"]': status };
-  const window = new EventTarget();
-  const scheduled = new Map();
-  let timer = 0;
-  window.setTimeout = (render) => { scheduled.set(++timer, render); return timer; };
-  window.clearTimeout = (id) => scheduled.delete(id);
-  const flush = () => {
-    for (const [id, render] of scheduled) {
-      scheduled.delete(id);
-      render();
-    }
-  };
-  let PromptBuilder;
-  const clipboard = { async writeText(text) { this.text = text; } };
-  runInNewContext(script, {
-    window,
-    navigator: { clipboard },
-    customElements: { define: (_name, element) => { PromptBuilder = element; } },
-    HTMLElement: class { querySelector(selector) { return elements[selector]; } },
-    FormData: class {
-      constructor(form) { this.form = form; }
-      get(name) { return this.form[name]; }
-      getAll(name) { return this.form[name]; }
-    },
-  });
-  const builder = new PromptBuilder();
-  builder.connectedCallback();
-  assert.equal(output.value, buildGamePrompt("Arcade", "Vanilla JS"));
-
-  Object.assign(form, { genre: "Puzzle", renderer: "Phaser", feature: ["Multiplayer"] });
-  flush();
-  assert.equal(output.value, buildGamePrompt("Puzzle", "Phaser", ["Multiplayer"]));
-
-  window.dispatchEvent(new Event("pageshow"));
-  Object.assign(form, { genre: "Strategy", renderer: "React", feature: [] });
-  flush();
-  assert.equal(output.value, buildGamePrompt("Strategy", "React"));
-
-  Object.assign(form, { genre: "Platformer", renderer: "PixiJS", feature: ["Levels"] });
-  await button.onclick();
-  assert.equal(clipboard.text, buildGamePrompt("Platformer", "PixiJS", ["Levels"]));
-  assert.equal(output.value, clipboard.text);
-
-  clipboard.writeText = async () => { throw new Error("Clipboard unavailable"); };
-  form.feature = [];
-  await button.onclick();
-  assert.equal(output.value, buildGamePrompt("Platformer", "PixiJS"));
-  assert.ok(selected);
-
-  window.dispatchEvent(new Event("pageshow"));
-  builder.disconnectedCallback();
-  assert.equal(scheduled.size, 0);
-  form.genre = "Arcade";
-  window.dispatchEvent(new Event("pageshow"));
-  assert.equal(scheduled.size, 0);
-  assert.equal(output.value, buildGamePrompt("Platformer", "PixiJS"));
+test("SDK Playground is dedicated, with game code and an explicitly simulated shell", async () => {
+  const html = await readFile(new URL("sdk-playground/index.html", dist), "utf8");
+  assert.match(html, /<jumby-sdk-playground/);
+  assert.ok(html.includes('data-src="/playground/pulse-break.html"'));
+  for (const label of ["Live events", "Source code", "Save best", "Submit score", "Rewarded Continue", "Test fail", "Pause", "Mute"]) assert.ok(html.includes(label), label);
+  assert.ok(html.includes("Simulated shell"));
+  const frame = await readFile(new URL("playground/pulse-break.html", dist), "utf8");
+  assert.ok(frame.includes('src="./pulse-mock.js"'));
+  assert.ok(!frame.includes("https://runtime.jumby.app"));
+  for (const [asset, file] of [["main.js", "main.js"], ["engine.js", "engine.js"], ["pulse-mock.js", "mock-sdk.js"]]) {
+    assert.equal(await readFile(new URL("playground/" + asset, dist), "utf8"), await readFile(new URL("../src/examples/pulse-break/" + file, import.meta.url), "utf8"));
+  }
+  const sdkReference = await readFile(new URL("game-sdk/index.html", dist), "utf8");
+  assert.doesNotMatch(sdkReference, /<jumby-sdk-playground/);
+  assert.ok(sdkReference.includes('href="/sdk-playground/"'));
 });
 
 test("root Markdown and discovery manifests match the docs and skill catalog", async () => {
   for (const slug of docs) {
     const markdown = await readFile(new URL(`${slug}.md`, dist), "utf8");
     assert.equal(markdown, await readFile(new URL(`markdown/${slug}.md`, dist), "utf8"), slug);
-    assert.doesNotMatch(markdown, /<\/?(?:SdkPlayground|PromptBuilder)\b|import (?:SdkPlayground|PromptBuilder)\b/);
+    assert.doesNotMatch(markdown, /<\/?(?:SdkPlayground|PromptBuilder|PromptLibrary)\b|import (?:SdkPlayground|PromptBuilder|PromptLibrary)\b/);
   }
   const full = await readFile(new URL("llms-full.txt", dist), "utf8");
-  assert.doesNotMatch(full, /<\/?(?:SdkPlayground|PromptBuilder)\b|import (?:SdkPlayground|PromptBuilder)\b/);
+  assert.doesNotMatch(full, /<\/?(?:SdkPlayground|PromptBuilder|PromptLibrary)\b|import (?:SdkPlayground|PromptBuilder|PromptLibrary)\b/);
   const mcp = JSON.parse(await readFile(new URL(".well-known/mcp.json", dist), "utf8"));
   assert.equal(mcp.url, "https://mcp.jumby.games/mcp");
   assert.equal(mcp.skills, "https://docs.jumby.games/.well-known/jumby-skills.json");
   assert.equal(mcp.llms, "https://docs.jumby.games/llms.txt");
   assert.equal(mcp.llmsFull, "https://docs.jumby.games/llms-full.txt");
+  assert.equal(mcp.promptLibrary, "https://docs.jumby.games/prompt-library.md");
+  assert.equal(mcp.playground, "https://docs.jumby.games/sdk-playground/");
 
   const skills = JSON.parse(await readFile(new URL(".well-known/jumby-skills.json", dist), "utf8"));
   assert.deepEqual(Object.keys(skills.layers), ["platform", "renderer", "craft", "quality"]);

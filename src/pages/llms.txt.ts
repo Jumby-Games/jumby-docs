@@ -1,8 +1,9 @@
 import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
 import { compareDocs } from "../docs-navigation.mjs";
-import referenceHtml from "../examples/orb-dash/index.html?raw";
-import referenceJs from "../examples/orb-dash/main.js?raw";
+import referenceHtml from "../examples/pulse-break/index.html?raw";
+import referenceJs from "../examples/pulse-break/main.js?raw";
+import referenceEngine from "../examples/pulse-break/engine.js?raw";
 
 const SHELL_ORIGIN = "https://jumby.games";
 const SDK_BUNDLE = "https://runtime.jumby.app/sdk/v1/jumby-sdk.global.js";
@@ -15,6 +16,8 @@ const guide = (site: URL | undefined) => {
   return `# Jumby: build and publish a browser game
 
 > Jumby runs HTML5 games inside a player shell (a sandboxed iframe). A game is a static web build, index.html plus relative assets, that talks to the shell through the Jumby Game SDK. This file is the complete recipe for an AI coding agent: follow it top to bottom and you ship a playable game, not a placeholder.
+
+Human starting points: [Quickstart](${md("quickstart")}), [Concepts](${md("concepts")}), [Prompt Library](${md("prompt-library")}). Try the [SDK Playground](${new URL("/sdk-playground/", site).href}) for an interactive, local-only shell simulation; it does not publish games or write production scores.
 
 ## 1. Choose how to publish, not a different game stack
 
@@ -51,9 +54,9 @@ cd my-game`)}
 
 ## 3. Reference game (complete and verified)
 
-Orb Dash: drag or use the arrow keys to dodge falling orbs; score rises with survival time. Keep the SDK wiring, one-time rewarded Continue, commercial break cadence, and score challenge. Replace the gameplay and art with the game you are asked to build.
+Pulse Break: a neon brick breaker with combo scoring, generated sound, hitstop, particles, and keyboard/touch input. Keep the SDK wiring, one-time rewarded Continue, commercial break cadence, and score challenge; replace the gameplay and art with the game you are asked to build.
 
-- **CLI:** replace \`game/index.html\` and \`game/main.js\` with the files below. Keep the scaffold's \`game/jumby-game-id.js\`; the CLI updates it on publish.
+- **CLI:** put all three files below in \`game/\`. Keep the scaffold's \`game/jumby-game-id.js\`; the CLI updates it on publish.
 - **MCP:** use the same files at the release root. Add \`jumby-game-id.js\` containing \`window.JumbyGameId = "YOUR_GAME_UUID";\` with your assigned UUID, and use the shell origin and SDK URL from \`get_game_requirements\` if they differ from the example.
 
 **index.html**
@@ -63,6 +66,12 @@ ${fence("html", referenceHtml)}
 **main.js**
 
 ${fence("js", referenceJs)}
+
+**engine.js**
+
+${fence("js", referenceEngine)}
+
+The reference's optional leaderboard action uses the demo ID \`pulse-break\`; replace it with a configured leaderboard ID for a published game, or omit that feature. The docs-only \`pulse-command\` listener is for sandbox controls and is not a platform API.
 
 Start and restart respond to \`click\`, so a synthetic DOM click on \`#game\` works in \`jumby dev\` without a \`pointerdown\`. Dragging still uses pointer events; test real input and audio manually if your automation cannot access the cross-origin game frame.
 

@@ -1,32 +1,16 @@
 ---
 title: Quickstart
-description: Give an AI agent one prompt and get a playable game published on Jumby.
+description: Connect your agent. Playtest your idea. Publish your game.
 ---
 
-import CopyPrompt from "../../components/CopyPrompt.astro";
-import SdkPlayground from "../../components/SdkPlayground.astro";
-import PromptBuilder from "../../components/PromptBuilder.astro";
 import { Tabs, TabItem } from "@astrojs/starlight/components";
+import CopyPrompt from "../../components/CopyPrompt.astro";
 
-<CopyPrompt>
+Go from an idea to a playable link. No game engine or build step required.
 
-```text
-Build and publish a complete, playable browser game for Jumby: <describe your game, or pick a small arcade idea and tell me what you chose>.
-Before writing code, read https://docs.jumby.games/llms.txt end to end and fetch the linked guides for any feature you add. Use its plain HTML and JavaScript recipe with the hosted SDK for either route; don't add a build step.
-Start from Orb Dash and replace the gameplay and art. Ship a title screen, core loop, scoring, a fail or win state, replay, keyboard and touch controls, and sound.
-SDK rules: initialize({ gameId, shellOrigin }) first, ready() after the first frame, start() on first play, over() when a run ends, restart() on replay; game.pause must freeze play and audio, game.audioMute must silence it.
-Keep the one-time rewarded Continue, a commercial request every third fresh restart when available, and the shareable score challenge. End the run once and remove Continue if the ad doesn't complete or the player restarts or leaves without continuing. Use conditional SDK features only when the game needs them.
-Use the Jumby MCP tools if connected (create_game for the UUID); otherwise use jumby init and edit the game/ files. Keep jumby-game-id.js so jumby publish can write the assigned UUID; ask me to approve jumby login if needed.
-Test before publishing: play a full run in the jumby dev Playtest stage and fix every jumby validate --strict issue, or validate with validate_game and share a private draft via playtest_game (read creator notes and errors with get_playtest_feedback) before promoting or publishing. Keep click as well as drag and keyboard controls.
-Publish (or let me click Promote to Live on the playtest link), open the live game page, and confirm it gets past the splash and plays.
-Reply with the play URL, the controls, and anything you could not verify.
-```
+## 1. Connect your agent
 
-</CopyPrompt>
-
-Replace the text in angle brackets with your idea, paste the prompt into your coding agent, and approve sign-in when it asks. The prompt points the agent at [llms.txt](/llms.txt), which holds the full recipe and a complete reference game.
-
-## Pick your AI agent
+Choose your coding agent and connect Jumby. Approve sign-in when prompted.
 
 <Tabs>
 <TabItem label="Cursor">
@@ -39,7 +23,7 @@ Replace the text in angle brackets with your idea, paste the prompt into your co
 }
 ```
 
-Save as `.cursor/mcp.json` in your project, then connect Jumby from MCP settings.
+Save as `.cursor/mcp.json`, then enable Jumby in Cursor’s MCP settings.
 
 </TabItem>
 <TabItem label="Claude Code">
@@ -48,7 +32,7 @@ Save as `.cursor/mcp.json` in your project, then connect Jumby from MCP settings
 claude mcp add --transport http jumby https://mcp.jumby.games/mcp
 ```
 
-Run `/mcp` in Claude Code, select Jumby, and authenticate.
+Run `/mcp`, select Jumby, and authenticate.
 
 </TabItem>
 <TabItem label="Windsurf">
@@ -61,7 +45,7 @@ Run `/mcp` in Claude Code, select Jumby, and authenticate.
 }
 ```
 
-Add this to the MCP config in Cascade settings, then connect Jumby.
+Add this to the MCP config in Cascade settings, then enable Jumby.
 
 </TabItem>
 <TabItem label="Codex">
@@ -71,56 +55,34 @@ codex mcp add jumby --url https://mcp.jumby.games/mcp
 codex mcp login jumby
 ```
 
-Approve the connection in your browser when prompted.
+Approve the connection in your browser.
 
 </TabItem>
 </Tabs>
 
-If you prefer local tools, use the [Jumby CLI setup](/cli/) instead.
+Prefer local tools? Follow the [CLI setup](/cli/) instead.
 
-## Build a custom prompt
+## 2. Build and playtest
 
-Choose a game stack and features to get a prompt with the corresponding [Jumby skills](/agent-skills/).
+Paste this into your agent, replacing the idea with your own. For a more specific starting point, pick a card from the [Prompt Library](/prompt-library/).
 
-<PromptBuilder />
+<CopyPrompt>
 
-## Interactive SDK playground
-
-Play Orb Dash and see the SDK calls it makes.
-
-<SdkPlayground />
-
-## What the agent does
-
-1. Picks a publishing route: the [MCP tools](/mcp/) with no installs, or the [CLI](/cli/) for a local project.
-2. Uses the same [Orb Dash reference](/llms.txt) on both routes: plain HTML and JavaScript with the hosted SDK.
-3. Plays a full run in the `jumby dev` Playtest stage (or shares a private `/playtest/<token>` draft via `playtest_game` and reads `get_playtest_feedback`) and fixes every validation issue before publishing.
-4. Publishes (or lets you click **Promote to Live** on the playtest link) and checks that the live game gets past the splash and plays.
-
-## Do it yourself with the CLI
-
-Follow the [CLI installation instructions](/cli/), then scaffold a game:
-
-```sh
-jumby init my-game --yes --name "My Game"
-cd my-game
-jumby dev
+```text
+Build a complete, playable Jumby game: a neon brick breaker with satisfying combos.
+Read https://docs.jumby.games/llms.txt first. Use plain HTML and JavaScript with the hosted SDK, and discover the relevant Jumby agent skills.
+Include a title screen, scoring, replay, touch and keyboard controls, and sound. Follow the SDK lifecycle, pause, mute, save, and rewarded Continue contracts.
+Use the Jumby MCP tools to create the game and validate it. Share a private draft with playtest_game, then read get_playtest_feedback and fix issues. Do not publish until I approve.
 ```
 
-Start with the [Orb Dash files](/llms.txt) in `game/` and keep the scaffold's `game/jumby-game-id.js`. Open `http://127.0.0.1:4173` to play inside the Jumby Playtest stage and open the Inspector drawer via the health dot when you need the SDK bridge log.
+</CopyPrompt>
 
-If you already have a game in [Studio](https://jumby.games/studio), copy its project config from **Builds → Connect your project** before publishing.
+Open the private Playtest link your agent returns. Play a full run, try replay on desktop and mobile, and leave notes for your agent.
 
-## Validate and publish
+## 3. Publish
 
-```sh
-jumby validate --strict
-jumby login
-jumby publish
-```
+When the draft feels right, choose **Promote to Live** in Playtest, or ask your agent to publish the approved build. Open the live link and play a full run before sharing it.
 
-Use an approved creator account to publish. On the first publish, the CLI saves the assigned UUID to `jumby.config.json` if needed, updates the static scaffold's `game/jumby-game-id.js`, and prints the play URL after uploading.
+Your game’s [Studio Analytics](/analytics/) tracks starts, playtime, replays, and runtime health automatically.
 
-Open the printed player URL and play a full run. For a reported problem, start with [`fix-my-game`](/mcp/#mcp-prompts); for live player data, open the [Studio Analytics tab](/analytics/).
-
-**Next step:** [Test in the Jumby player](/player-integration/).
+**Next step:** [Find your next idea in the Prompt Library](/prompt-library/).
