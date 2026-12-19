@@ -42,6 +42,8 @@ jumby dev
 
 Start with the [Orb Dash files](/llms.txt) in `game/` and keep the scaffold's `game/jumby-game-id.js`. Open `http://127.0.0.1:4173` to play inside the Jumby Playtest stage and open the Inspector drawer via the health dot when you need the SDK bridge log.
 
+If you already have a game in [Studio](https://jumby.games/studio), copy its project config from **Builds → Connect your project** before publishing.
+
 ## Validate and publish
 
 ```sh
@@ -50,6 +52,8 @@ jumby login
 jumby publish
 ```
 
-There is no game build step. On the first publish, if `gameId` is missing, the CLI saves the assigned UUID to `jumby.config.json` before any build, updates `game/jumby-game-id.js`, and prints the play URL after uploading.
+Use an approved creator account to publish. On the first publish, the CLI saves the assigned UUID to `jumby.config.json` if needed, updates the static scaffold's `game/jumby-game-id.js`, and prints the play URL after uploading.
+
+Open the printed player URL and play a full run. For a reported problem, start with [`fix-my-game`](/mcp/#mcp-prompts); for live player data, open the [Studio Analytics tab](/analytics/).
 
 **Next step:** [Test in the Jumby player](/player-integration/).

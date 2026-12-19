@@ -43,7 +43,7 @@ Sign in when the client opens Studio at `/studio/mcp`, review the requested perm
 
 ## Agent skills
 
-The hosted server serves all 12 [Jumby skills](/agent-skills/); no local install is required. Once connected, ask your agent to call `list_skills` to find guidance for its task, then `read_skill` with the selected `slug`.
+The hosted server serves [Jumby skills](/agent-skills/) in four categories: `platform`, `renderer`, `craft`, and `quality`. Call `list_skills` and use its `category` and `tags` metadata to pick a guide, then call `read_skill` with the selected `slug`.
 
 Clients with an MCP prompt picker can also use the [skill-backed prompts](#mcp-prompts).
 
@@ -84,9 +84,11 @@ Treat the token like a password: don't paste it into chat, check it into project
 | `playtest_game` | `gameId`, `files` | Upload a private draft preview build (`status: "preview"`) and return a 14-day `/playtest/<token>` link and runtime URL without publishing to the public catalogue. |
 | `get_playtest_feedback` | `gameId`, `playtestId?`, `limit?` | Read playtest sessions, saved creator notes, and runtime errors for an owned game; read-scoped. |
 | `publish_game` | `gameId`, `files` | Validate and publish an inline release for an owned game. Returns the build ID, status, and runtime URL. |
+| `unpublish_game` | `gameId` | Return a game to draft, keeping builds, saves, and settings. |
+| `delete_game` | `gameId` | Permanently delete a game, including builds, saves, and uploaded assets. |
 | `set_game_cover` | `gameId`, `mimeType`, `imageBase64` | Upload a JPEG, PNG, or WebP cover up to 5 MiB decoded. |
 | `rollback_release` | `gameId`, `buildId` | Reactivate a previously published playable build. |
-| `get_game_analytics` | `gameId`, `days?` | Read plays, sessions, completion rate, and error rate; defaults to 7 days. |
+| `get_game_analytics` | `gameId`, `days?` | Read [gameplay metrics](/analytics/), including loading conversion, active playtime, replays, ads, challenges, and runtime health; defaults to 7 days. |
 | `get_level_funnel` | `gameId`, `days?` | Read level starts, completions, and drop-off; defaults to 30 days. |
 | `get_runtime_errors` | `gameId`, `days?`, `limit?` | Read grouped errors and recent occurrences; defaults to 7 days and 20 entries. |
 | `get_leaderboard` | `gameId`, `boardId?`, `period?`, `limit?` | Read top scores for one or all boards; defaults to period `all` and 10 entries per board. |
@@ -110,6 +112,9 @@ To get a prompt with the relevant skill guidance, open the client's MCP prompt p
 | `add-levels` | `gameId?`, `levels?` | Add progression to an existing game. |
 | `add-multiplayer` | `gameId?`, `mode?` | Add multiplayer rooms to an existing game. |
 | `debug-game-funnel` | `gameId?`, `days?` | Inspect player drop-off and runtime errors, then propose fixes. |
+| `fix-my-game` | `symptom`, `gameId?` | Route a player-visible problem to one skill and a focused before/after playtest. The prompt includes `jumby-skill-router`; it does not automatically patch or publish the game. |
+
+For `symptom: "Touch controls get stuck after rotating on a phone"`, the router points to the touch controls section in `jumby-mobile-performance-and-audio`. Reproduce the symptom, read the selected skill, and retest on the same device and scene.
 
 ## Publish plain HTML and JavaScript
 

@@ -13,29 +13,45 @@ jumby init my-game --yes --name "My Game"
 | --- | --- |
 | Install | The CLI requires Node.js 20 or later and is built from source. Only opt-in templates that use npm imports need a local SDK package. |
 | Working directory | Run project commands from the project's root directory. |
-| Command | Purpose |
-| --- | --- |
-| `jumby login` | Sign in to Jumby for authenticated operations. |
-| `jumby logout` | Sign out of the CLI. |
-| `jumby whoami` | Check which account the CLI is using. |
-| `jumby init my-game` | Scaffold plain HTML and JavaScript in `game/` with the hosted SDK and no game dependencies or build step. |
-| `jumby init` | Add Jumby configuration and the SDK to an existing project without touching its game code. |
-| `jumby dev` | Start the game dev server and the Jumby Playtest stage. Use `--no-shell` for standalone mode. |
-| `jumby validate` | Inspect SDK wiring, project configuration, entry point, assets, output, and file limits. It does not exercise the v1 handshake. |
-| `jumby build` | Run the configured build command when there is one; for a static game, check the existing output files. |
-| `jumby publish` | If needed, create the game and write its `gameId` to `jumby.config.json` before building. The CLI updates the static scaffold's `game/jumby-game-id.js` before upload, then prints the play URL. |
+
+## Commands and flags
+
+Use `jumby --help`, `jumby --version`, or `jumby <command> --help`. Project commands use the current directory unless `init` is given a directory.
+
+| Command | Purpose | Options |
+| --- | --- | --- |
+| `jumby login` | Approve a device code in Studio, or sign in non-interactively with a creator token. | `--token <token>`, `--api-url <url>`, `--no-verify` (skip remote token verification), `--json` |
+| `jumby logout` | Remove stored credentials; environment tokens remain active. | `--json` |
+| `jumby whoami` | Check which account the CLI is using. | `--api-url <url>`, `--offline` (do not call the API), `--json` |
+| `jumby init [directory]` | Scaffold a new game or add Jumby configuration to an existing project. | `--name <name>`, `--slug <slug>`, `--template <name>`, `--sdk-path <path>`, `-y, --yes`, `--skip-install`, `--force` (allow overwrite), `--package-manager <npm\|pnpm\|yarn\|bun>`, `--json` |
+| `jumby dev` | Start the game dev server and Jumby Playtest. | `-p, --port <port>` (5173), `--shell-port <port>` (4173), `--host <host>` (127.0.0.1), `--no-shell` (standalone) |
+| `jumby validate` | Check config, SDK wiring, entry point, assets, and output; does not exercise the handshake. | `--strict` (warnings are errors), `--skip-build-check`, `--json` |
+| `jumby build` | Run the configured build or check existing static output. | `--validate`, `--json` |
+| `jumby publish` | Build, validate, and upload a release. Creates the game if needed and writes the UUID to the config. | `--api-url <url>`, `--version <semver>` (local result label), `--skip-build`, `--dry-run`, `--draft` (stop at `validating`, not a shareable playtest), `--archive`, `--strict`, `--json` |
+| `jumby unpublish [gameId]` | Remove a game from public availability without deleting it. | `--game-id <id>`, `--api-url <url>` |
+| `jumby delete [gameId]` | Permanently delete a game. | `--game-id <id>`, `--api-url <url>`, `-y, --yes` (skip confirmation) |
+
+`unpublish` and `delete` resolve the game ID from `--game-id`, the positional argument, or the project config, in that order.
+
+## Credentials and environment
+
+- For CI, set `JUMBY_TOKEN` (or `JUMBY_API_KEY`). Environment tokens take precedence over stored credentials.
+- The API URL is resolved from `--api-url`, `JUMBY_API_URL`, the stored credentials, or `https://api.jumby.games`, in that order.
+- The credential file is `credentials.json` inside `JUMBY_CONFIG_DIR` if set, otherwise `$XDG_CONFIG_HOME/jumby` or `~/.config/jumby`. Keep tokens out of source, logs, and release files.
 
 ## Agent skills
 
-Discover and read the same 12 bundled skills as MCP's `list_skills` and `read_skill`. No login or game project is required.
+Discover and read the same bundled skills as MCP's `list_skills` and `read_skill`. No login or game project is required.
 
 ```sh
-jumby skills list [--json]
+jumby skills list --json
 jumby skills read <slug> [file...] [--json]
 jumby skills read jumby-game-validation player-funnel.md
 ```
 
-Read prints the skill Markdown and any referenced files you request by path. Both commands accept `--json` for structured output and `--api-url <url>` to override the API URL.
+Read prints the skill Markdown and any referenced files you request by path. Use `--json` to see the API's structured output, including each skill's `category` and `tags`.
+
+Both commands accept `--api-url <url>` to override the API URL.
 
 See [Agent Skills](/agent-skills/) for the catalog and MCP equivalents.
 
@@ -50,7 +66,7 @@ See [Agent Skills](/agent-skills/) for the catalog and MCP equivalents.
 - `jumby dev` opens the game-first **Jumby Playtest** stage with a slim top pill bar (Desktop/Mobile viewport, Mute, Pause, Reset Save) and a **Playtest notes** box with **Copy Notes** for pasting feedback to an AI agent.
 - Adaptive controls (Level Picker + Play Level + Unlock All, Grant Currency, and Open 2nd Tab) appear only when the game reports levels, an economy, or multiplayer.
 - Ad toggles, player sign-in, Open Game, and the SDK v1 bridge event log live in a collapsed **Inspector** drawer opened by the green/red health dot.
-- The local stage advertises the `"playtest"` capability ([SDK PR #8](https://github.com/Jumby-Games/jumby-sdk/pull/8)) and supports the v1 handshake, lifecycle, pause/resume/mute, and simulated feature responses; older SDKs fall back to clearing saves and reloading on Reset Save. Verify hosted loading, ads, and mobile behavior separately.
+- The local stage advertises the `"playtest"` capability and supports the v1 handshake, lifecycle, pause/resume/mute, and simulated feature responses; older SDKs fall back to clearing saves and reloading on Reset Save. Verify hosted loading, ads, and mobile behavior separately.
 - Run `jumby validate --strict` directly for static games. For a project with a build command, run `jumby build` first to check production output. Use `--skip-build-check` for an early source/config check or `--json` for a structured report.
 - CLI builds with [splash theme support](/loading-and-splash/#splash-theme) validate the optional `splash` object in `jumby.config.json` and sync it to the game during `jumby publish`.
 - The source scan recognizes v1 calls such as `jumby.ready()` and the namespaced shell events. A passing scan does not exercise the bridge.
@@ -60,25 +76,26 @@ See [Agent Skills](/agent-skills/) for the catalog and MCP equivalents.
 
 | Item | Requirement |
 | --- | --- |
-| Manifest | `schemaVersion: 1`, `name`, `slug`, `engine`, `entry`, `sdk: { package, version }`, `build: { command, output }`. For the default static scaffold, `build.command` is `null` and `build.output` is `"game"`. |
+| Manifest | Required: `schemaVersion: 1`, `name`, `slug`, `sdk: { package, version }`, and `build: { command, output }`. Set `engine` and `entry` explicitly; they default to `"custom"` and `"dist/index.html"`. For the static scaffold, use `build.command: null`, `build.output: "game"`, and `entry: "game/index.html"`. |
 | Release files | Valid HTML inside the configured output directory; include required assets with release-relative paths. Use SDK v1 and the assigned game ID, not the slug. |
 | Cover | JPEG, PNG or WebP; max 5 MiB; square recommended, not required. |
 | Listing | Description up to 1,000 characters; up to 10 tags of 24 characters each. |
-| Upload | Signed R2 artifact URLs with ZIP fallback; dry run does not upload. |
-| Release | Immutable; status includes `uploaded`, `validating`, `published`. No server-side container validation dependency. |
+| Limits | CLI validation allows up to 1,000 files, 25 MiB per file, and 50 MiB total by default. Set `runtime.maxBundleSizeMb` to change the total, up to 100 MiB. Direct artifact upload requires a root `index.html` and no more than 250 files. |
+| Upload | Use individual artifacts for hosted play. The CLI can fall back to ZIP, but a registered ZIP is not served by the hosted player. Dry runs do not sign in, create a game, or upload. |
+| Release | See [Build states and uploads](/publishing/#build-states-and-uploads). |
 
 ## Progression validation
 
 | Topic | Contract |
 | --- | --- |
-| `progression` | Optional top-level field in `jumby.config.json` in CLI builds with progression support. Accepted values are `"none"` and `"levels"`; omitting the field leaves the check off, like `"none"`. |
+| `progression` | Optional top-level field in `jumby.config.json`. Accepted values are `"none"` and `"levels"`; omitting the field leaves the check off, like `"none"`. |
 | `SDK_LEVELS_MISSING` | `jumby validate` reports an error if `"progression": "levels"` is set and its static scan finds no recognized `jumby.levels` method call in `src/` or the configured build output. |
 
 ## Splash configuration
 
 | Topic | Contract |
 | --- | --- |
-| Metadata | Add top-level `splash` in `jumby.config.json` with a [supporting CLI build](https://github.com/Jumby-Games/jumby-cli/pull/3). Validation checks it; publishing syncs it, except on dry runs. Omitting it leaves the theme unchanged. |
+| Metadata | Add top-level `splash` in `jumby.config.json`. Validation checks it; publishing syncs it, except on dry runs. Omitting it leaves the theme unchanged. |
 | Studio | Studio manages the game's listing metadata but does not have a splash theme editor. To set the theme without publishing a build, an authenticated creator can send the same `splash` object directly to `PATCH /v1/games/:id` on `api.jumby.games`, replacing `:id` with the game's ID. |
 
 Use this shape in the API request body or merge it into your project config:
