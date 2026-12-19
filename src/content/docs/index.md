@@ -41,6 +41,4 @@ Read https://docs.jumby.games/llms.txt end to end and follow its recipe exactly.
 - [Iframe bridge](/iframe-bridge/)
 - [CLI commands](/cli/)
 
-[AI build guide (llms.txt)](/llms.txt): the full recipe, contract, and a complete reference game for coding agents · [Full text](/llms-full.txt)
-
-**Next step:** [Start with the copyable AI prompt](/quickstart/).
+[AI build guide (llms.txt)](/llms.txt)

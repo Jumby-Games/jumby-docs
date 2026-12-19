@@ -52,12 +52,14 @@ test("the build includes all required guides", async () => {
 test("the landing page renders the Jumby hero and links to the guides", async () => {
   const html = await readFile(new URL("index.html", dist), "utf8");
   assert.match(html, /<h1 id="_top">Build games for Jumby<\/h1>/);
+  assert.doesNotMatch(html, /<p class="landing-tagline">/);
   assert.match(html, /src="\/brand\/jumby-mascot-island\.webp"/);
   await readFile(new URL("brand/jumby-mascot-island.webp", dist));
   const content = html.split('<div class="sl-markdown-content">')[1];
   for (const slug of docs.slice(1)) {
     assert.ok(content?.includes(`href="/${slug}/"`), slug);
   }
+  assert.match(content, /<p><a href="\/llms\.txt">AI build guide \(llms\.txt\)<\/a><\/p>/);
 });
 
 test("static text exports declare UTF-8 in the deployed headers", async () => {
@@ -317,15 +319,19 @@ test("agent skills are discoverable through the CLI and MCP", async () => {
   }
 });
 
-test("docs lead with a snippet and end with one next step", async () => {
+test("docs lead with a snippet and only guide pages end with one next step", async () => {
   for (const slug of docs) {
     const markdown = await readFile(new URL(`markdown/${slug}.md`, dist), "utf8");
     const body = markdown.replace(/^---\n[\s\S]*?\n---\n\s*/, "");
     const first = body.match(/^(?:\*\*[^*\n]+\*\*\s+)?```[^\n]*\n([\s\S]*?)\n```/);
     assert.ok(first, slug);
     assert.ok(first[1].split("\n").length <= 10, slug);
-    assert.equal([...body.matchAll(/^\*\*Next step:\*\*/gm)].length, 1, slug);
-    assert.match(body.trimEnd(), /\*\*Next step:\*\* \[[^\]]+\]\(\/[^)]+\)\.$/, slug);
+    if (slug === "index") {
+      assert.doesNotMatch(body, /^\*\*Next step:\*\*/m, slug);
+    } else {
+      assert.equal([...body.matchAll(/^\*\*Next step:\*\*/gm)].length, 1, slug);
+      assert.match(body.trimEnd(), /\*\*Next step:\*\* \[[^\]]+\]\(\/[^)]+\)\.$/, slug);
+    }
     assert.doesNotMatch(body, /github\.com\/Jumby-Games\/jumby-core|<\/?(?:Tabs|TabItem|CopyPrompt)\b/i, slug);
     const prose = body.replace(/^```[^\n]*\n[\s\S]*?^```/gm, "");
     for (const paragraph of prose.split(/\n\s*\n/)) {
