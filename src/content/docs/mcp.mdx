@@ -100,6 +100,8 @@ Telemetry windows accept 1–90 days. Runtime error, leaderboard, and playtest f
 
 Call `playtest_game` after `validate_game` to upload a private draft (`status: "preview"`) and share the returned `/playtest/<token>` link without listing the game in the public catalogue. Playtest links expire after 14 days and open a game-first stage with Desktop/Mobile toggles, an adaptive Level Picker, Reset Save, a **Playtest Notes** drawer, and a collapsed **Inspector** drawer (opened via the health dot).
 
+If the health indicator shows **Diagnostics**, open the [Playtest Inspector](/game-sdk/#playtest-inspector-diagnostics) to see bridge errors. **Reload** clears the list.
+
 Read saved creator notes and runtime errors with `get_playtest_feedback`, iterate with `playtest_game`, and ship when ready. The game owner can click **Promote to Live** directly on `/playtest/<token>` to publish the preview build with one click, or the client can call `publish_game`.
 
 ## MCP prompts

@@ -16,6 +16,8 @@ if (room) {
 
 Open the same standalone game in two tabs with the same game ID, origin, and browser storage partition. Open the invite in the second tab, send a message, then have the host leave to test failover.
 
+Starter supports local Playtest multiplayer only. Published rooms require Pro or Studio; see [creator plans](/publishing/#creator-plans) for concurrency limits.
+
 ## Quick match with a bot fallback
 
 ```ts

@@ -8,7 +8,7 @@ description: Initialize @jumby/game-sdk v1, report lifecycle events, and use opt
 import jumby from "@jumby/game-sdk";
 // The named export { jumby } is the same singleton as the default export.
 
-const session = await jumby.initialize({ gameId: "your-game-id", shellOrigin: SHELL_ORIGIN });
+const session = await jumby.initialize({ gameId: "your-game-id" });
 console.log(jumby.mode, session.gameId);
 ```
 
@@ -24,11 +24,35 @@ Try the SDK lifecycle in Pulse Break, the reference game from [llms.txt](/llms.t
 | --- | --- |
 | Package | ESM or CommonJS; the [hosted browser bundle](https://runtime.jumby.app/sdk/v1/jumby-sdk.global.js) exposes the singleton as `window.JumbySDK` and the class as `window.JumbySDK.Jumby`. |
 | Instance | Use one per frame; import `{ Jumby }` and call `new Jumby()` for a separate instance. |
-| `initialize({ gameId, shellOrigin?, timeoutMs?, save? }): Promise<SessionContext>` | Nonblank `gameId`; use the assigned ID in production. `shellOrigin` is the exact trusted HTTP(S) origin with port if needed and no trailing slash: `https://jumby.games` for the live player, the local shell origin under `jumby dev`. Always pass it; the default `https://jumby.gg` is not the current player. |
+| `initialize({ gameId, shellOrigin?, timeoutMs?, save?, strict?, diagnostics?, onDiagnostic? }): Promise<SessionContext>` | Use the assigned game ID in production. `shellOrigin` defaults to `https://jumby.games`; under `jumby dev`, pass the local shell's exact HTTP(S) origin, including the port and without a trailing slash. |
 | `timeoutMs` | Defaults to 5,000 ms for the handshake and ordinary requests. Pass a positive 32-bit integer in milliseconds. |
 | Standalone | A top-level game initializes in `"standalone"` mode with session ID `local:<gameId>` and no shell capabilities. An iframe must complete the [v1 handshake](/iframe-bridge/): failure rejects initialization rather than falling back. |
 | Retry | You can retry a failed handshake. An existing connection or successful initialization rejects a second call with `ALREADY_INITIALIZED`. After success, `mode`, `gameId`, `session`, `capabilities`, and `hasCapability(method)` expose the established context. |
 | Disposal | `dispose()` removes the listener and scroll lock, rejects pending work, and clears the session. Use a new instance after disposal. |
+
+## Diagnostics and typed errors
+
+| Initialization option | Behavior |
+| --- | --- |
+| `strict: true` | Rejects optional bridge calls that would otherwise fall back, and prevents switching to local saves after a shell-backed save fails. Saves still start in local storage when the shell does not grant the save capabilities. |
+| `diagnostics: true` | Logs optional bridge fallbacks with `console.warn` when no callback is supplied. It does not change fallback behavior. |
+| `onDiagnostic(diagnostic)` | Receives a `JumbyDiagnostic` with `method`, `code`, `message`, and `mode`. Takes precedence over console warnings and works without the `diagnostics` flag. |
+
+The SDK and platform API share `@jumby/protocol` validation for inputs such as analytics events, saves, and leaderboard queries. Invalid inputs can reject even in standalone mode, without strict mode.
+
+Use the exported `JumbyErrorCode` type and either `JumbyError.is(error, code?)` or `isJumbyError(error, code?)` to narrow a caught error. Omit the code to match any `JumbyError`.
+
+```ts
+import jumby, { isJumbyError } from "@jumby/game-sdk";
+
+await jumby.initialize({ gameId, strict: true });
+try {
+  await jumby.leaderboards.submitScore("high-score", score);
+} catch (error) {
+  if (!isJumbyError(error, "UNSUPPORTED_CAPABILITY")) throw error;
+  showLeaderboardUnavailable();
+}
+```
 
 ## Lifecycle and shell callbacks
 
@@ -135,7 +159,7 @@ The hosted shell collects gameplay and runtime metrics from your lifecycle and f
 | Migration timing | The SDK migrates older entries and persists the result before returning. Do not call the save API inside the migration callback. |
 | Save quota | The SDK caps each serialized value at **1 MB (1,000,000 gzip bytes)**. The backend also caps the sum of compressed value sizes at 1 MB per signed-in player and game. |
 | Persistence | Postgres stores entries in `player_game_saves`, keyed by `(user_id, game_id, key)`, with `value` (`jsonb`), `schema_version`, `size_bytes` (gzip bytes), and `updated_at`. |
-| Cloud fallback | Cloud storage requires all four save capabilities. Otherwise, or if the server explicitly reports saves unavailable before any remote operation succeeds, the SDK uses game/player-scoped localStorage. |
+| Cloud fallback | Without all four save capabilities, the SDK uses game/player-scoped localStorage. In non-strict mode it can also switch to localStorage if the shell reports saves unavailable before any remote operation succeeds. |
 | Memory fallback | It falls back to memory if storage is blocked or full, including in the opaque production iframe for guests. Local data is not automatically uploaded or merged after sign-in. |
 | Remote failures | Once cloud storage is active, failures propagate rather than silently switching stores. |
 
@@ -299,7 +323,7 @@ Use a preview SDK build with multiplayer support; hosted play supports guests an
 | Host role | Use `room.isHost` for the initial role and `onHostChange` to switch game logic when the host changes. For a host-led game, send inputs to the host and keep enough information in shared state for a replacement to resume. |
 | Authority | Host-only simulation is a game convention: the hosted server accepts shared-state patches from any room member. |
 | Failover | In hosted play, a dropped connection gets a 10-second reconnect grace period before its seat is pruned. When the host is removed, the server promotes a connected player. |
-| Reconnect | Suspend sends during a disconnect and rebuild your UI from room snapshots on reconnect. Local handoff can be tested by having the host call `leave()`. |
+| Reconnect | After an established hosted connection drops, the SDK re-joins by room ID to refresh the room ticket and checks that it is for the same room and player. Suspend sends during the disconnect and rebuild your UI from room snapshots on reconnect. |
 
 ### Limits
 
@@ -340,5 +364,11 @@ const off = jumby.playtest.register({
 | --- | --- |
 | Automatic snapshots | `jumby.levels` and `jumby.economy` automatically publish coalesced `sdk.playtest.state` snapshots when configured or used in a Playtest session. |
 | Live safety | Level jump and unlock-all overrides stay in memory and never mutate live save schemas; currency grants skip production analytics. |
+
+### Playtest Inspector diagnostics
+
+In a hosted Playtest draft, open **Inspector** from the health indicator. Malformed Jumby bridge messages, rejected SDK requests, and failed Playtest commands appear under **SDK diagnostics** with a code, message, and method or command when available.
+
+The indicator changes from **Healthy** to **Diagnostics** when entries appear. Use **Reload** in the Inspector to restart the draft and clear them; this is separate from the SDK's `diagnostics` option.
 
 **Next step:** [Inspect the wire protocol](/iframe-bridge/).

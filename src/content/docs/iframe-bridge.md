@@ -21,13 +21,13 @@ window.addEventListener("message", ({ data }) => {
 
 The wildcard exception applies only to replies to an opaque frame. The SDK always targets the exact configured **shell** origin and accepts messages only from that origin and `window.parent`.
 
-For production, pass `shellOrigin: "https://jumby.games"`, not the game origin. The hosted SDK script stays on `https://runtime.jumby.app/sdk/v1/jumby-sdk.global.js`.
+The SDK defaults to `shellOrigin: "https://jumby.games"`, not the game origin. The hosted SDK script stays on `https://runtime.jumby.app/sdk/v1/jumby-sdk.global.js`.
 
 Keep build assets release-relative so the same files work under either runtime origin. Use the SDK's save methods for progress you expect to survive a move between origins; browser storage is scoped to an origin when available.
 
 | Topic | Contract |
 | --- | --- |
-| Guards | Both ends validate messages with the protocol guards. The shell checks the published game ID, SDK compatibility, session, and method capability. |
+| Guards | Both ends validate messages with `@jumby/protocol` guards. The shell checks the published game ID, SDK compatibility, session, and method capability. |
 
 It limits concurrent and repeated requests. The API validates the published game and enforces account authorization and rate limits.
 

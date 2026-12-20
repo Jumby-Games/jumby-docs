@@ -184,6 +184,22 @@ test("docs lead with a snippet and only guide pages end with one next step", asy
   }
 });
 
+test("SDK hardening and creator plans are discoverable in the built docs", async () => {
+  const sdk = await readFile(new URL("game-sdk/index.html", dist), "utf8");
+  assert.match(sdk, /id="diagnostics-and-typed-errors"/);
+  assert.match(sdk, /id="playtest-inspector-diagnostics"/);
+  const publishing = await readFile(new URL("publishing/index.html", dist), "utf8");
+  assert.match(publishing, /id="creator-plans"/);
+  assert.match(publishing, /href="https:\/\/jumby\.games\/pricing"/);
+  const index = await readFile(new URL("llms.txt", dist), "utf8");
+  for (const term of ["shellOrigin` defaults to `https://jumby.games", "@jumby/protocol", "onDiagnostic",
+    "JumbyErrorCode", "isJumbyError", "SDK diagnostics", "refreshes the room ticket",
+    "Starter allows local Playtest multiplayer only", "https://jumby.games/pricing"]) {
+    assert.ok(index.includes(term), term);
+  }
+  assert.doesNotMatch(index, /https:\/\/jumby\.gg/);
+});
+
 test("Levels links to the CLI progression contract in the Markdown exports", async () => {
   for (const slug of ["levels", "game-sdk"]) {
     const markdown = await readFile(new URL(`markdown/${slug}.md`, dist), "utf8");
