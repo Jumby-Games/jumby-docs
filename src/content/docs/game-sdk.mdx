@@ -3,6 +3,7 @@ title: Game SDK reference
 description: Initialize @jumby/game-sdk v1, report lifecycle events, and use optional platform features.
 ---
 
+
 ```ts
 import jumby from "@jumby/game-sdk";
 // The named export { jumby } is the same singleton as the default export.
@@ -10,6 +11,12 @@ import jumby from "@jumby/game-sdk";
 const session = await jumby.initialize({ gameId: "your-game-id" });
 console.log(jumby.mode, session.gameId);
 ```
+
+## Interactive SDK playground
+
+Try the SDK lifecycle in Pulse Break, the reference game from [llms.txt](/llms.txt).
+
+[Open the interactive SDK Playground](/sdk-playground/) to try saves, leaderboard scores, and rewarded Continue without an account.
 
 ## Imports and initialization
 

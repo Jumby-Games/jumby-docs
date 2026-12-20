@@ -5,6 +5,21 @@ import DocActions from "./DocActions.astro";
 const { id } = Astro.locals.starlightRoute.entry;
 ---
 
+{id === "quickstart" && <script is:inline>
+  const moved = {
+    "interactive-sdk-playground": "/sdk-playground/",
+    "build-a-custom-prompt": "/prompt-library/",
+    "pick-your-ai-agent": "/quickstart/#1-connect-your-agent",
+    "validate-and-publish": "/quickstart/#3-publish",
+    "do-it-yourself-with-the-cli": "/cli/",
+  };
+  const target = moved[location.hash.slice(1)];
+  if (target) location.replace(target);
+</script>}
+{id === "game-sdk" && <script is:inline>
+  if (location.hash === "#interactive-sdk-playground") location.replace("/sdk-playground/");
+</script>}
+
 {id && id !== "index" && id !== "404" ? (
   <div class="doc-title">
     <StarlightTitle />

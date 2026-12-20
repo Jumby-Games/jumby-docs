@@ -1,0 +1,112 @@
+---
+import { categories, prompts, promptText } from "../prompt-library.mjs";
+---
+<jumby-prompt-library class="not-content">
+  <div class="library-toolbar">
+    <label class="search"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><input type="search" placeholder="Find your next move…" aria-label="Search prompts" /></label>
+    <span class="count" role="status">{prompts.length} prompts</span>
+  </div>
+  <div class="filters" role="group" aria-label="Filter prompts by goal">
+    {["All prompts", ...categories].map((category, i) => <button type="button" data-filter={i ? category : "all"} aria-pressed={String(!i)}>{category}</button>)}
+  </div>
+  <div class="prompt-grid">
+    {prompts.map((p, i) => <article data-category={p.category} data-search={`${p.title} ${p.description} ${p.category} ${p.tag}`.toLowerCase()}>
+      {p.art && <div class:list={["prompt-art", p.art]} aria-hidden="true"><div class="art-grid"></div><span class="art-orb"></span><span class="art-bar"></span><span class="art-caption">{String(i + 1).padStart(2, "0")} / START SOMETHING</span></div>}
+      <div class="card-body"><div class="card-meta"><span>{p.category}</span><span class="tag">{p.tag}</span></div><h2>{p.title}</h2><p>{p.description}</p><div class="card-actions"><details><summary>View prompt</summary><pre tabindex="0">{promptText(p)}</pre></details><button type="button" data-copy aria-label={`Copy prompt: ${p.title}`}><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 4H6a2 2 0 0 0-2 2v10"/></svg><span>Copy prompt</span></button></div></div>
+    </article>)}
+  </div>
+  <p class="no-results" hidden>No prompts match. Try another search or choose All prompts.</p>
+  <p class="copy-status sr-only" role="status" aria-live="polite"></p>
+</jumby-prompt-library>
+<script>
+  class PromptLibrary extends HTMLElement {
+    connectedCallback() {
+      const input = this.querySelector<HTMLInputElement>("input")!;
+      const filters = [...this.querySelectorAll<HTMLButtonElement>("[data-filter]")];
+      const cards = [...this.querySelectorAll<HTMLElement>("article")];
+      let goal = "all";
+      const filter = () => {
+        let count = 0;
+        for (const card of cards) {
+          card.hidden = (goal !== "all" && card.dataset.category !== goal) || !card.dataset.search!.includes(input.value.toLowerCase().trim());
+          if (!card.hidden) count++;
+        }
+        this.querySelector(".count")!.textContent = `${count} ${count === 1 ? "prompt" : "prompts"}`;
+        this.querySelector<HTMLElement>(".no-results")!.hidden = count !== 0;
+      };
+      input.addEventListener("input", filter);
+      filters.forEach((button) => button.addEventListener("click", () => {
+        goal = button.dataset.filter!;
+        filters.forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
+        filter();
+      }));
+      this.querySelectorAll<HTMLButtonElement>("[data-copy]").forEach((button) => button.addEventListener("click", async () => {
+        const card = button.closest("article")!;
+        const text = card.querySelector("pre")!.textContent!;
+        const status = this.querySelector(".copy-status")!;
+        try {
+          await navigator.clipboard.writeText(text);
+          button.querySelector("span")!.textContent = "Copied";
+          status.textContent = `Copied ${card.querySelector("h2")!.textContent}.`;
+          setTimeout(() => { button.querySelector("span")!.textContent = "Copy prompt"; }, 1800);
+        } catch {
+          card.querySelector("details")!.open = true;
+          const pre = card.querySelector("pre")!;
+          const range = document.createRange(); range.selectNodeContents(pre);
+          getSelection()?.removeAllRanges(); getSelection()?.addRange(range); pre.focus();
+          status.textContent = "Clipboard unavailable. Prompt selected; copy it manually.";
+        }
+      }));
+      filter();
+    }
+  }
+  customElements.define("jumby-prompt-library", PromptLibrary);
+</script>
+<style>
+  jumby-prompt-library { display:block; margin-top:2rem; }
+  .library-toolbar { display:flex; align-items:center; justify-content:space-between; gap:1rem; }
+  .search { display:flex; align-items:center; gap:.65rem; background:var(--sl-color-gray-6); border:1px solid var(--jumby-border); padding:.7rem .9rem; border-radius:7px; width: min(100%, 26rem); color:var(--sl-color-gray-3); }
+  input { width:100%; background:none; border:0; outline:0; color:var(--sl-color-white); font:inherit; font-size:.9rem; }
+  .search:focus-within { outline:2px solid var(--jumby-lime); outline-offset:2px; }
+  .count { color:var(--sl-color-gray-3); font: .75rem monospace; white-space:nowrap; }
+  .filters { display:flex; flex-wrap:wrap; gap:.4rem; margin:1.25rem 0 1.5rem; }
+  button { font:inherit; cursor:pointer; }
+  .filters button { border:1px solid transparent; background:none; color:var(--sl-color-gray-3); padding:.45rem .7rem; border-radius:6px; font-size:.8rem; }
+  .filters button:hover { color:#fff; }
+  .filters [aria-pressed="true"] { background:#d8ff4312; color:var(--jumby-lime); border-color:#d8ff4338; }
+  .prompt-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; }
+  article { border:1px solid var(--jumby-border); border-radius:10px; background:var(--sl-color-gray-6); overflow:hidden; min-width:0; transition:border-color .2s, transform .2s; }
+  article:hover { border-color:var(--jumby-purple); transform:translateY(-2px); }
+  article[hidden] { display:none; }
+  .card-body { padding:1.1rem; }
+  .card-meta { display:flex; align-items:center; justify-content:space-between; gap:.4rem; font-size:.65rem; color:var(--sl-color-gray-3); }
+  .tag { color:var(--sl-color-gray-2); border:1px solid var(--jumby-border); border-radius:4px; padding:.1rem .35rem; }
+  h2 { font-family:var(--sl-font); font-size:1.03rem; font-weight:650; letter-spacing:-.025em; margin:.85rem 0 .45rem; }
+  p { font-size:.83rem; color:var(--sl-color-gray-3); line-height:1.6; min-height:4em; margin:0; }
+  .card-actions { display:flex; justify-content:space-between; align-items:start; gap:.25rem; margin-top:1.1rem; position:relative; }
+  .card-actions button { display:flex; align-items:center; gap:.35rem; border:1px solid var(--jumby-border); border-radius:5px; background:var(--sl-color-accent-low); color:var(--jumby-lime); padding:.4rem .55rem; font-size:.72rem; white-space:nowrap; }
+  summary { font-size:.72rem; color:var(--sl-color-gray-3); cursor:pointer; padding:.4rem 0; }
+  details[open] { width:100%; }
+  details[open] + button { position:absolute; right:0; top:0; }
+  pre { max-height:15rem; overflow:auto; white-space:pre-wrap; font:.72rem/1.6 monospace; background:var(--sl-color-black); padding:.8rem; border-radius:5px; }
+  .prompt-art { height:130px; position:relative; overflow:hidden; background:radial-gradient(ellipse at 50% 100%,#47614355, transparent 75%),#0c1210; border-bottom:1px solid var(--jumby-border); }
+  .art-grid { position:absolute; width:154px; height:54px; left:50%; top:25px; transform:translateX(-50%) rotate(-12deg); background:repeating-linear-gradient(90deg,transparent 0 4px,#c8ef65 4px 27px,transparent 27px 31px); mask-image:repeating-linear-gradient(0deg,black 0 14px,transparent 14px 18px); }
+  .art-orb { position:absolute; width:9px; height:9px; border-radius:50%; background:#ecffce; left:58%; top:81px; box-shadow:0 0 24px #b7ff43, -9px 8px 0 -2px #c5ff6266, -16px 15px 0 -3px #c5ff6233; }
+  .art-bar { position:absolute; width:44px; height:5px; left:42%; top:106px; background:#ddff69; border-radius:5px; }
+  .art-caption { position:absolute; left:12px; bottom:9px; color:#aec5a6; font:8px monospace; letter-spacing:1px; }
+  .puzzle { background:radial-gradient(ellipse at 60% 60%,#70554066,transparent 75%),#191613; }
+  .puzzle .art-grid { width:100px; height:100px; top:-9px; transform:translateX(-40%) rotate(-18deg); border-radius:5px; background:repeating-linear-gradient(90deg,#ffca8c 0 28px,transparent 28px 33px); mask-image:repeating-linear-gradient(0deg,black 0 28px,transparent 28px 33px); }
+  .puzzle .art-orb,.puzzle .art-bar,.arena .art-bar { display:none; }
+  .orbit { background:radial-gradient(ellipse at 50% 70%,#245e6d66,transparent 75%),#0d181d; }
+  .orbit .art-grid { width:95px; height:95px; border:1px solid #66e3e9; box-shadow:0 0 0 17px #66e3e919,0 0 0 18px #66e3e955; border-radius:50%; background:none; mask-image:none; top:14px; }
+  .orbit .art-bar { width:11px; height:11px; background:#effffe; transform:rotate(45deg); top:34px; left:60%; }
+  .orbit .art-orb { background:#ff9d6d; top:87px; left:35%; }
+  .arena .art-grid { transform:translateX(-50%) rotate(45deg); width:66px; height:66px; background:#e57f5622; mask-image:none; border:1px solid #ff9060; }
+  .platform .art-grid { transform:translateX(-50%) rotate(-8deg); top:56px; height:40px; background:linear-gradient(90deg,#a9c5ff 0 30%,transparent 30% 40%,#a9c5ff 40% 65%, transparent 65% 75%,#a9c5ff 75%); mask-image:none; }
+  .platform .art-orb { top:30px; width:16px; height:16px; border-radius:3px; background:#f6b678; box-shadow:0 0 25px #f6b67855; }
+  .platform .art-bar { display:none; }
+  .no-results { text-align:center; padding:3rem; border:1px dashed var(--jumby-border); border-radius:8px; }
+  @media(max-width:70rem) { .prompt-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  @media(max-width:38rem) { .prompt-grid { grid-template-columns:1fr; } .count{font-size:.65rem;} }
+  @media(prefers-reduced-motion:reduce){ article { transition:none; } article:hover{transform:none;} }
+</style>

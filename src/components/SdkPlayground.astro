@@ -1,0 +1,157 @@
+---
+import game from "../examples/pulse-break/main.js?raw";
+import engine from "../examples/pulse-break/engine.js?raw";
+import html from "../examples/pulse-break/index.html?raw";
+---
+<jumby-sdk-playground class="not-content" data-pagefind-ignore>
+  <div class="playground-bar"><span><i></i> LOCAL SANDBOX</span><span>Pulse Break <b>/</b> Vanilla JS + Canvas</span><a href="/game-sdk/">SDK reference ↗</a></div>
+  <div class="playground-grid">
+    <div class="game-column"><iframe title="Play Pulse Break" data-src="/playground/pulse-break.html" allow="autoplay"></iframe><div class="game-caption"><span><span class="key">←</span> <span class="key">→</span> move <span class="key">Space</span> launch</span><span>Touch + mouse ready</span></div></div>
+    <div class="inspector">
+      <div class="inspector-tabs" role="tablist" aria-label="SDK inspector">
+        <button type="button" role="tab" id="sdk-live" aria-selected="true" aria-controls="sdk-live-panel">Live events <span data-count>0</span></button>
+        <button type="button" role="tab" id="sdk-code" aria-selected="false" aria-controls="sdk-code-panel" tabindex="-1">Source code</button>
+      </div>
+      <section role="tabpanel" id="sdk-live-panel" aria-labelledby="sdk-live">
+        <div class="console-label"><span><i></i> SDK CONNECTED <span data-connection>· connecting</span></span><button type="button" data-clear aria-label="Clear event log">Clear</button></div>
+        <div class="log" role="log" aria-label="SDK events" tabindex="0"><ol></ol></div>
+        <div class="try-label">TRY A PLATFORM FLOW</div>
+        <div class="controls"><button type="button" data-command="save" disabled><span>↧</span> Save best</button><button type="button" data-command="leaderboard" disabled><span>↗</span> Submit score</button><button type="button" data-command="fail" disabled><span>◇</span> Test fail</button><button type="button" data-command="rewarded" disabled><span>↻</span> Rewarded Continue</button></div>
+        <p class="flow-hint" data-flow-hint>Start a run, then try Test fail to explore rewarded Continue.</p>
+        <div class="board" aria-live="polite"><span>LOCAL LEADERBOARD</span><div data-board>Submit a score to take your place.</div></div>
+      </section>
+      <section role="tabpanel" id="sdk-code-panel" aria-labelledby="sdk-code" hidden>
+        <div class="code-bar"><label>File <select aria-label="Source file"><option value="main">main.js</option><option value="engine">engine.js</option><option value="html">index.html</option></select></label><button type="button" data-copy-code>Copy code</button></div>
+        <pre tabindex="0"><code data-file="main">{game}</code><code data-file="engine" hidden>{engine}</code><code data-file="html" hidden>{html}</code></pre><p role="status" data-code-status></p>
+      </section>
+      <div class="inspector-footer"><div><button type="button" data-command="pause" aria-pressed="false" disabled>Pause</button><button type="button" data-command="mute" aria-pressed="false" disabled>Mute</button></div><span>Simulated shell · no live data</span></div>
+    </div>
+  </div>
+</jumby-sdk-playground>
+<script>
+  class SdkPlayground extends HTMLElement {
+    #connection = new AbortController();
+    connectedCallback() {
+      this.#connection = new AbortController();
+      const { signal } = this.#connection;
+      const frame = this.querySelector("iframe")!;
+      const entries = this.querySelector("ol")!;
+      const log = this.querySelector(".log")!;
+      const tabs = [...this.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+      const panels = [...this.querySelectorAll<HTMLElement>('[role="tabpanel"]')];
+      const commands = [...this.querySelectorAll<HTMLButtonElement>("[data-command]")];
+      let count = 0, connected = false;
+      const showTab = (active: number) => tabs.forEach((tab, i) => { tab.setAttribute("aria-selected", String(i === active)); tab.tabIndex = i === active ? 0 : -1; panels[i].hidden = i !== active; });
+      tabs.forEach((tab, i) => {
+        tab.addEventListener("click", () => showTab(i), { signal });
+        tab.addEventListener("keydown", (event) => {
+          const next = { ArrowLeft: 1 - i, ArrowRight: 1 - i, Home: 0, End: 1 }[event.key];
+          if (next !== undefined) { event.preventDefault(); showTab(next); tabs[next].focus(); }
+        }, { signal });
+      });
+      window.addEventListener("message", (event) => {
+        if (event.origin !== location.origin || event.source !== frame.contentWindow || event.data?.source !== "jumby-playground") return;
+        const data = event.data;
+        if (data.type === "game-state") {
+          commands.forEach((button) => {
+            const command = button.dataset.command;
+            button.disabled = !connected || data.pending || (command === "rewarded" && !data.canContinue) || (command === "fail" && !["serve", "playing"].includes(data.phase));
+          });
+          this.querySelector("[data-flow-hint]")!.textContent = data.pending ? "Complete or skip the test ad inside the game." : data.canContinue ? "Continue this run by completing a test ad. Skipping ends it." : "Start a run, then try Test fail to explore rewarded Continue.";
+          return;
+        }
+        if (data.type !== "sdk-event" || typeof data.method !== "string") return;
+        if (data.method === "game.ready") { connected = true; this.querySelector("[data-connection]")!.textContent = "· ready"; }
+        const row = document.createElement("li");
+        const top = document.createElement("div"), method = document.createElement("strong"), time = document.createElement("time");
+        method.textContent = data.method; time.textContent = new Date(data.ts).toLocaleTimeString([], { hour12: false });
+        top.append(method, time); row.append(top);
+        if (data.payload && Object.keys(data.payload).length) { const payload = document.createElement("span"); payload.textContent = JSON.stringify(data.payload); row.append(payload); }
+        entries.append(row); if (entries.children.length > 80) entries.firstElementChild?.remove();
+        this.querySelector("[data-count]")!.textContent = String(++count); log.scrollTop = log.scrollHeight;
+        if (data.method === "leaderboards.getTopScores") {
+          const board = this.querySelector("[data-board]")!; board.replaceChildren();
+          for (const entry of data.payload?.entries ?? []) {
+            const item = document.createElement("div"); item.textContent = `#${entry.rank}   ${entry.displayName}   ${entry.score} pts`; board.append(item);
+          }
+          if (!board.childElementCount) board.textContent = "No scores yet. Play a run first.";
+        }
+        if (data.method === "ads.showRewarded") this.querySelector<HTMLButtonElement>('[data-command="rewarded"]')!.disabled = true;
+      }, { signal });
+      const src = new URL(frame.dataset.src!, location.href);
+      const challenge = new URL(location.href).searchParams.get("challengeScore");
+      if (challenge !== null) src.searchParams.set("challengeScore", challenge);
+      frame.src = src.href;
+      commands.forEach((button) => button.addEventListener("click", () => {
+        let command = button.dataset.command!;
+        if (command === "pause") {
+          const pressed = button.getAttribute("aria-pressed") !== "true";
+          button.setAttribute("aria-pressed", String(pressed)); button.textContent = pressed ? "Resume" : "Pause";
+          command = pressed ? "pause" : "resume";
+        }
+        if (command === "mute") { const pressed = button.getAttribute("aria-pressed") !== "true"; button.setAttribute("aria-pressed", String(pressed)); button.textContent = pressed ? "Unmute" : "Mute"; }
+        frame.contentWindow?.postMessage({ source: "jumby-playground", type: "sdk-command", command }, location.origin);
+      }, { signal }));
+      this.querySelector("[data-clear]")!.addEventListener("click", () => { entries.replaceChildren(); count = 0; this.querySelector("[data-count]")!.textContent = "0"; }, { signal });
+      this.querySelector("select")!.addEventListener("change", (event) => {
+        const file = (event.target as HTMLSelectElement).value;
+        this.querySelectorAll<HTMLElement>("code[data-file]").forEach((code) => { code.hidden = code.dataset.file !== file; });
+      }, { signal });
+      this.querySelector("[data-copy-code]")!.addEventListener("click", async () => {
+        const status = this.querySelector("[data-code-status]")!;
+        try { await navigator.clipboard.writeText(this.querySelector("code:not([hidden])")!.textContent!); status.textContent = "Code copied."; }
+        catch { status.textContent = "Could not copy. Select the code to copy it."; }
+      }, { signal });
+    }
+    disconnectedCallback() { this.#connection.abort(); }
+  }
+  customElements.define("jumby-sdk-playground", SdkPlayground);
+</script>
+<style>
+  jumby-sdk-playground { display:block; border:1px solid var(--jumby-border); border-radius:10px; background:var(--sl-color-gray-6); overflow:hidden; margin-top:1.75rem; }
+  .playground-bar { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:.7rem; padding:.8rem 1rem; font:10px monospace; border-bottom:1px solid var(--jumby-border); color:var(--sl-color-gray-3); }
+  .playground-bar>span:first-child { color:var(--jumby-lime); letter-spacing:1px; } i { display:inline-block; width:5px; height:5px; background:var(--jumby-lime); border-radius:50%; margin-right:5px; box-shadow:0 0 7px #d8ff4388; }
+  .playground-bar b { padding:0 .5rem; color:var(--jumby-border); } .playground-bar a { color:var(--sl-color-gray-2); text-decoration:none; }
+  .playground-grid { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr); }
+  .game-column { min-width:0; background:var(--sl-color-black); border-right:1px solid var(--jumby-border); }
+  iframe { width:100%; aspect-ratio:1; border:0; display:block; margin:0; max-height:700px; }
+  .game-caption { display:flex; justify-content:space-between; gap:1rem; padding:.9rem 1rem; font-size:.65rem; color:var(--sl-color-gray-3); border-top:1px solid var(--jumby-border); }
+  .key { display:inline-block; border:1px solid var(--jumby-border); border-radius:3px; padding:0 4px; font:9px monospace; color:var(--sl-color-gray-2); }
+  .inspector { display:flex; flex-direction:column; min-width:0; margin:0; background:var(--sl-color-gray-6); }
+  button,select { font:inherit; cursor:pointer; color:var(--sl-color-gray-2); background:none; border:0; margin:0; }
+  button:disabled { opacity:.35; cursor:not-allowed; }
+  button:hover:not(:disabled) { color:var(--jumby-lime); }
+  .inspector-tabs { display:flex; gap:1rem; border-bottom:1px solid var(--jumby-border); padding:0 1rem; }
+  [role="tab"] { padding:.9rem 0; font-size:.75rem; border-bottom:2px solid transparent; }
+  [role="tab"][aria-selected="true"] { color:var(--jumby-lime); border-color:#d8ff43; }
+  [data-count] { background:var(--sl-color-accent-low); padding:1px 5px; border-radius:4px; margin-left:4px; font:9px monospace; }
+  [role="tabpanel"] { padding:0 1rem; }
+  [role="tabpanel"][hidden], code[hidden] { display:none; }
+  .console-label { display:flex; justify-content:space-between; align-items:center; padding:1rem 0 .7rem; font:8px monospace; letter-spacing:.7px; color:var(--sl-color-gray-3); }
+  .console-label button { font-size:10px; letter-spacing:0; }
+  [data-connection] { color:var(--sl-color-gray-3); letter-spacing:0; }
+  .log { height:240px; overflow:auto; scrollbar-width:thin; font:10px/1.6 monospace; background:var(--sl-color-black); border:1px solid var(--jumby-border); border-radius:5px; padding:.65rem; }
+  .log ol { list-style:none; padding:0; margin:0; }
+  .log :global(li) { padding:.5rem 0; border-bottom:1px solid var(--sl-color-accent-low); }
+  .log :global(li>div) { display:flex; justify-content:space-between; gap:.5rem; }
+  .log :global(strong) { color:var(--sl-color-gray-2); font-weight:400; }
+  .log :global(time) { color:var(--sl-color-gray-3); font-size:8px; }
+  .log :global(li>span) { display:block; overflow-wrap:anywhere; color:var(--sl-color-gray-3); font-size:9px; }
+  .try-label { font:8px monospace; color:var(--sl-color-gray-3); letter-spacing:1px; margin:1.3rem 0 .6rem; }
+  .controls { display:grid; grid-template-columns:1fr 1fr; gap:.45rem; }
+  .controls button { display:flex; align-items:center; gap:.5rem; text-align:left; border:1px solid var(--jumby-border); border-radius:4px; background:var(--sl-color-accent-low); font-size:10px; padding:.65rem .6rem; }
+  .controls button span { color:var(--jumby-lime); }
+  .flow-hint { font-size:.65rem; line-height:1.6; color:var(--sl-color-gray-3); margin:.7rem 0 1rem; }
+  .board { border-top:1px solid var(--jumby-border); padding:.8rem 0; font:10px/1.8 monospace; color:var(--sl-color-gray-2); }
+  .board>span { display:block; font:8px monospace; color:var(--sl-color-gray-3); letter-spacing:1px; margin-bottom:.4rem; }
+  [data-board] { color:var(--sl-color-gray-2); font-size:9px; }
+  .inspector-footer { display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:.5rem; margin-top:auto; border-top:1px solid var(--jumby-border); padding:.8rem 1rem; }
+  .inspector-footer div { display:flex; gap:.8rem; } .inspector-footer button { font-size:10px; } .inspector-footer>span { font:8px monospace; color:var(--sl-color-gray-3); }
+  .code-bar { display:flex; justify-content:space-between; gap:.5rem; align-items:center; padding:.9rem 0; font-size:10px; color:var(--sl-color-gray-3); }
+  select { background:var(--sl-color-accent-low); padding:.3rem; font-size:10px; max-width:120px; border-radius:3px; margin-left:6px; }
+  pre { overflow:auto; height:420px; padding:.65rem; margin:0; background:var(--sl-color-black); border:1px solid var(--jumby-border); border-radius:5px; font:9px/1.7 monospace; scrollbar-width:thin; }
+  code { background:none; white-space:pre; color:var(--sl-color-gray-2); padding:0; }
+  [data-code-status] { font-size:10px; color:var(--jumby-lime); }
+  @media(max-width:75rem) { .playground-grid { grid-template-columns:minmax(0,1.3fr) minmax(270px,1fr); } .log{height:190px;} .controls{grid-template-columns:1fr;} .game-caption>span:last-child{display:none;} }
+  @media(max-width:56rem) { .playground-grid { grid-template-columns:1fr; } .game-column { border-right:0; border-bottom:1px solid var(--jumby-border); } iframe{max-height:none;} .controls{grid-template-columns:1fr 1fr;} .log{height:210px;} .playground-bar>span:nth-child(2){display:none;} }
+</style>
