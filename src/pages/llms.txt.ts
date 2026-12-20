@@ -39,7 +39,7 @@ cd my-game`)}
 1. **Entry and assets:** \`index.html\` at the build root; every asset URL is relative (\`./assets/hit.mp3\`, never \`/assets/hit.mp3\`). No ad-network or tracking scripts: ads go through \`jumby.ads\`.
 2. **Initialize once:** \`await jumby.initialize({ gameId, shellOrigin })\` before reporting lifecycle events or using SDK features.
    - \`gameId\` is the UUID Jumby assigned to the game (\`create_game\` result, Studio → Builds → Connect your project, or the \`gameId\` that \`jumby publish\` writes to \`jumby.config.json\`). The live shell rejects any other ID with \`INCOMPATIBLE_GAME\`. Under \`jumby dev\`, the local shell expects \`gameId\` from \`jumby.config.json\`, or the slug if there is none.
-   - \`shellOrigin\` is \`${SHELL_ORIGIN}\` for the live player and the local shell's origin under \`jumby dev\` (read it from \`document.referrer\`). Always pass it: the SDK default (\`https://jumby.gg\`) is not the current player.
+   - \`shellOrigin\` defaults to \`${SHELL_ORIGIN}\`. Under \`jumby dev\`, pass the local shell's origin (read it from \`document.referrer\`).
    - The published game frame runs at \`https://<slug>.jumby.app\`, not the shell origin. Hosted playtest drafts and the SDK script still use \`https://runtime.jumby.app\`. See the [iframe bridge](${md("iframe-bridge")}).
 3. **Lifecycle, in this order:** \`ready()\` once the first frame is drawn and the title screen accepts input (it dismisses the platform splash); \`start()\` on the first play; \`over()\` when a run ends; \`restart()\` on every replay. Calling \`start()\` twice, or any out-of-order call, throws \`INVALID_LIFECYCLE\`.
 4. **Shell events:** \`jumby.on("game.pause")\` freezes simulation, timers and audio; \`"game.resume"\` continues; \`"game.audioMute"\` gives \`{ muted }\` and must silence all sound. The shell sends them for its pause button and around ads.
@@ -95,7 +95,13 @@ MCP route:
 3. Share the \`playtestUrl\` with the user so they can playtest on desktop/mobile, jump between levels, and leave notes on the stage.
 4. Call \`get_playtest_feedback\` with \`{ gameId, playtestId?, limit? }\` to read saved creator notes and runtime errors, then iterate with \`playtest_game\` until ready.
 
+In hosted Playtest, open **Inspector** from the health indicator to see **SDK diagnostics** for malformed bridge messages and failed requests or commands. **Reload** clears them.
+
+For SDK-side debugging, initialize with \`diagnostics: true\` or \`onDiagnostic\` to see optional bridge fallbacks, or use \`strict: true\` to reject instead. See the [SDK reference](${md("game-sdk")}) for \`JumbyErrorCode\`, \`JumbyError.is(...)\`, \`isJumbyError\`, and shared \`@jumby/protocol\` validation.
+
 ## 6. Publish
+
+Check **Plan & usage** in [Studio](https://jumby.games/studio#plan) before publishing. Starter allows local Playtest multiplayer only; published rooms require Pro or Studio. See [creator plans](${md("publishing")}) and [pricing](https://jumby.games/pricing).
 
 CLI route:
 
@@ -119,6 +125,8 @@ After release, open [Studio Analytics](${md("analytics")}) on the game's **Analy
 - **Leaderboards:** only for games that need ranked competition and have a configured board. Use \`jumby.leaderboards.submitScore(leaderboardId: string, score: number, periodKey?: string): Promise<boolean>\`, \`jumby.leaderboards.getTopScores(leaderboardId: string, options?: Omit<LeaderboardQuery, "leaderboardId"> & { limit?: number }): Promise<LeaderboardEntry[]>\`, and \`jumby.leaderboards.getPlayerRank(leaderboardId: string, periodKey?: string): Promise<LeaderboardEntry | null>\`. See the [leaderboards guide](${md("leaderboards")}).
 - **Loading progress:** if assets require a measurable load, use \`jumby.loadingStart(): void\`, then \`jumby.loadingProgress(progress: number): void\` with real progress from 0 to 1, then \`jumby.loadingFinished(): void\`. Call \`ready()\` after loading for the platform-only splash, or once your own loading screen is visible for an early handoff. See [loading and splash](${md("loading-and-splash")}).
 - **Multiplayer:** only for real-time shared play. Use \`jumby.multiplayer.createRoom(options?: MultiplayerCreateRoomOptions): Promise<MultiplayerRoom | null>\`, \`jumby.multiplayer.joinRoom(codeOrRoomId: string): Promise<MultiplayerRoom | null>\`, \`jumby.multiplayer.quickMatch(options?: MultiplayerQuickMatchOptions): Promise<MultiplayerRoom | null>\`, or \`jumby.multiplayer.listRooms(): Promise<MultiplayerRoomListing[]>\`. Handle unavailable rooms and call \`room.leave(): void\` when leaving. See the [multiplayer guide](${md("multiplayer")}) for room state and messaging.
+
+The SDK refreshes the room ticket automatically when reconnecting to an established hosted room. Rebuild your UI from the room snapshot after reconnecting.
 
 For more, see the [rewarded ads guide](${md("rewarded-ads")}), the [full SDK reference](${md("game-sdk")}), or [all guides in one file](${new URL("/llms-full.txt", site).href}).
 `;

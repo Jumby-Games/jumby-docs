@@ -1,6 +1,6 @@
 ---
 title: Publishing requirements
-description: Connect a project to Studio, publish a build, share a playtest, or take a release offline.
+description: Compare creator plans, connect a project to Studio, and publish or manage a release.
 ---
 
 ```sh
@@ -17,6 +17,20 @@ jumby publish
 4. Publish from the project root and select **Open live game** in Studio or open the URL printed by the CLI. Play a full run on the live page.
 
 Keep credentials out of the browser build. Cover art can be JPEG, PNG, or WebP (up to 5 MiB); square is recommended.
+
+## Creator plans
+
+| Plan | Price | Published games | Build size | Concurrent multiplayer players | Revenue split (creator / Jumby) |
+| --- | --- | --- | --- | --- | --- |
+| Starter | $0/mo | Up to 3 | 50 MB | Local Playtest only; no published rooms | 65/35 |
+| Pro | $25/mo or $20/mo billed yearly | Up to 10 | 250 MB | Up to 500 | 70/30 |
+| Studio | $99/mo + metered usage | Unlimited | 1 GB | Up to 2,500 | 80/20 |
+
+- **Starter:** platform ads on.
+- **Pro:** ad-free opt-out, custom domain embeds, and 90-day analytics retention.
+- **Studio:** five team seats.
+
+See [pricing](https://jumby.games/pricing) to compare plans, or open **Plan & usage** in [Jumby Studio](https://jumby.games/studio#plan) to see your tier, limits, and published-game count.
 
 ## Build states and uploads
 
