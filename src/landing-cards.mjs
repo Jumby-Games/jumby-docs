@@ -26,6 +26,9 @@ export const landingCards = {
     { slug: "game-sdk", title: "Game SDK", icon: "cube" },
     { slug: "iframe-bridge", title: "Iframe bridge", icon: "bridge" },
     { slug: "cli", title: "CLI commands", icon: "terminal" },
+    { slug: "troubleshooting", title: "Troubleshooting", icon: "terminal" },
+    { slug: "rate-limits", title: "Rate limits", icon: "bridge" },
+    { slug: "changelog", title: "Changelog", icon: "book" },
   ],
 };
 

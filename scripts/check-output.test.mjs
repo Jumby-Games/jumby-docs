@@ -12,6 +12,7 @@ const docs = [
   "index", "concepts", "quickstart", "mcp", "agent-skills", "prompt-library", "sdk-playground",
   "player-integration", "loading-and-splash", "saves-and-economy", "levels", "leaderboards",
   "rewarded-ads", "multiplayer", "publishing", "analytics", "game-sdk", "iframe-bridge", "cli",
+  "troubleshooting", "rate-limits", "changelog",
 ];
 
 test("the build includes all required guides", async () => {
@@ -19,6 +20,7 @@ test("the build includes all required guides", async () => {
     const path = slug === "index" ? "index.html" : `${slug}/index.html`;
     const html = await readFile(new URL(path, dist), "utf8");
     assert.match(html, /<main\b/, path);
+    assert.match(html, /href="https:\/\/jumby\.games\/contact"[^>]*>Support<\/a>/, path);
     assert.doesNotMatch(html, /href="https:\/\/github\.com\/Jumby-Games\/jumby-core\b/i, path);
     if (slug === "index") {
       assert.doesNotMatch(html, /<jumby-doc-actions\b|>Copy page<\/span>/, path);
@@ -163,7 +165,7 @@ test("docs lead with a snippet and only guide pages end with one next step", asy
     const markdown = await readFile(new URL(`markdown/${slug}.md`, dist), "utf8");
     const body = markdown.replace(/^---\n[\s\S]*?\n---\n\s*/, "");
     const first = body.match(/^(?:\*\*[^*\n]+\*\*\s+)?```[^\n]*\n([\s\S]*?)\n```/);
-    if (!["index", "quickstart", "prompt-library", "sdk-playground"].includes(slug)) {
+    if (!["index", "quickstart", "prompt-library", "sdk-playground", "rate-limits", "changelog"].includes(slug)) {
       assert.ok(first, slug);
       assert.ok(first[1].split("\n").length <= 10, slug);
     }
@@ -198,6 +200,39 @@ test("SDK hardening and creator plans are discoverable in the built docs", async
     assert.ok(index.includes(term), term);
   }
   assert.doesNotMatch(index, /https:\/\/jumby\.gg/);
+});
+
+test("SDK guides lead with the hosted script and explain module availability", async () => {
+  for (const slug of ["game-sdk", "player-integration", "levels", "multiplayer"]) {
+    const markdown = await readFile(new URL(`${slug}.md`, dist), "utf8");
+    const firstCode = markdown.match(/```(\w+)\n([^\n]+)/);
+    assert.deepEqual(firstCode?.slice(1), ["html", '<script src="https://runtime.jumby.app/sdk/v1/jumby-sdk.global.js"></script>'], slug);
+    assert.ok(markdown.includes("`@jumby/game-sdk` is not on npm yet"), slug);
+  }
+});
+
+test("MCP documentation topics have extension-independent Markdown exports", async () => {
+  const topics = ["game-sdk", "levels", "multiplayer", "iframe-bridge", "loading-and-splash",
+    "saves-and-economy", "leaderboards", "rewarded-ads"];
+  for (const topic of topics) {
+    const markdown = await readFile(new URL(`${topic}.md`, dist), "utf8");
+    assert.match(markdown, /^---\ntitle: /, topic);
+    assert.equal(markdown, await readFile(new URL(`markdown/${topic}.md`, dist), "utf8"), topic);
+    assert.doesNotMatch(markdown, /from\s+"[^"]*\.astro"|<TabItem\b/, topic);
+  }
+});
+
+test("publishing and troubleshooting guidance preserves key policy and deep links", async () => {
+  const publishing = await readFile(new URL("publishing/index.html", dist), "utf8");
+  for (const term of ["Payouts are not live yet.", 'id="build-size-and-file-limits"', 'id="childrens-privacy"']) {
+    assert.ok(publishing.includes(term), term);
+  }
+  const troubleshooting = await readFile(new URL("troubleshooting/index.html", dist), "utf8");
+  for (const id of ["keep-sdk-calls-in-an-unminified-file", "web-audio-does-not-play",
+    "scrollbars-inside-the-iframe", "mobile-touch-and-safe-areas",
+    "saves-differ-between-guest-and-signed-in-play", "the-splash-stalls-or-never-disappears"]) {
+    assert.ok(troubleshooting.includes(`id="${id}"`), id);
+  }
 });
 
 test("Levels links to the CLI progression contract in the Markdown exports", async () => {

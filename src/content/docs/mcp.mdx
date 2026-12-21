@@ -110,7 +110,7 @@ To get a prompt with the relevant skill guidance, open the client's MCP prompt p
 
 | Prompt | Arguments | Workflow |
 | --- | --- | --- |
-| `create-jumby-game` | `idea`, `name?` | Turn an idea into a validated, published game. |
+| `create-jumby-game` | `idea`, `name?` | Start a new game. Use the [Quickstart prompt](/quickstart/) or explicitly tell your agent to stop at a private Playtest and wait for approval before publishing. |
 | `add-levels` | `gameId?`, `levels?` | Add progression to an existing game. |
 | `add-multiplayer` | `gameId?`, `mode?` | Add multiplayer rooms to an existing game. |
 | `debug-game-funnel` | `gameId?`, `days?` | Inspect player drop-off and runtime errors, then propose fixes. |
@@ -122,7 +122,7 @@ For `symptom: "Touch controls get stuck after rotating on a phone"`, the router 
 
 1. Call `get_game_requirements` for `sdkBundleUrl` and `shellOrigin`, then use `create_game` if you need a game UUID.
 2. Use the [shared Pulse Break recipe](/llms.txt) with the [hosted SDK](https://runtime.jumby.app/sdk/v1/jumby-sdk.global.js). Put the assigned UUID in `jumby-game-id.js` and use the shell origin returned by `get_game_requirements`.
-3. Pass `{ gameId, files }` to `validate_game`, then call `playtest_game` to share a private `/playtest/<token>` draft and read feedback with `get_playtest_feedback`. When ready, have the owner click **Promote to Live** on the playtest stage or call `publish_game`. No local build or CLI is required.
+3. Pass `{ gameId, files }` to `validate_game`, then call `playtest_game` to share a private `/playtest/<token>` draft and read feedback with `get_playtest_feedback`. Stop and wait for the owner's explicit approval before going live. After approval, the owner can click **Promote to Live** or the agent can call `publish_game`. No local build or CLI is required.
 
 Each file is `{ path, content, encoding? }`: use release-relative paths, UTF-8 by default, and base64 for binary assets. Include a root `index.html` and keep the payload to 250 files and 5 MiB decoded in total.
 

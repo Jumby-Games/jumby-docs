@@ -3,8 +3,14 @@ title: Levels
 description: Start and finish levels, resume from checkpoints, and offer rewarded hints or skips.
 ---
 
+```html
+<script src="https://runtime.jumby.app/sdk/v1/jumby-sdk.global.js"></script>
+```
+
+Load this script before your game code and use `window.JumbySDK`. `@jumby/game-sdk` is not on npm yet; for module imports, use a [local SDK source build](https://github.com/Jumby-Games/jumby-sdk#readme).
+
 ```ts
-import jumby from "@jumby/game-sdk";
+const jumby = window.JumbySDK;
 await jumby.initialize({ gameId: "YOUR_GAME_ID", shellOrigin: SHELL_ORIGIN });
 const { levels } = jumby;
 levels.configure({ levels: [{ id: "intro" }, { id: "canyon" }] });
