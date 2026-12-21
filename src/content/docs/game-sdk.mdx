@@ -3,6 +3,19 @@ title: Game SDK reference
 description: Initialize @jumby/game-sdk v1, report lifecycle events, and use optional platform features.
 ---
 
+```html
+<script src="https://runtime.jumby.app/sdk/v1/jumby-sdk.global.js"></script>
+```
+
+Load this script before your game code and use `window.JumbySDK`. `@jumby/game-sdk` is not on npm yet; for module imports, use a [local SDK source build](https://github.com/Jumby-Games/jumby-sdk#readme).
+
+```js
+const jumby = window.JumbySDK;
+const session = await jumby.initialize({ gameId: "your-game-id" });
+console.log(jumby.mode, session.gameId);
+```
+
+For a local module build:
 
 ```ts
 import jumby from "@jumby/game-sdk";
@@ -68,6 +81,8 @@ After initialization, call these methods or pass the corresponding event to `rep
 | `restart()` | `game.restart` | over → running |
 | `error({ code, message })` | `game.error` with an `error` object | SDK state unchanged; the shell shows its error state. |
 
+### Lifecycle errors and restart
+
 | Topic | Contract |
 | --- | --- |
 | `INVALID_LIFECYCLE` | Invalid transitions and consecutive duplicate run lifecycle reports (including errors) throw `JumbyError` with code `INVALID_LIFECYCLE`. Call `ready()` to hand off from the shell splash to the first usable game screen, then `start()` when play begins. |
@@ -80,11 +95,13 @@ jumby.on("game.resume", onResume);
 jumby.on("game.audioMute", ({ muted }) => onAudioMute(muted));
 ```
 
-| Topic | Contract |
-| --- | --- |
-| Initial mute | Register before initialization to receive the initial mute state if the shell is already muted. Apply shell controls to the engine without reporting them back. |
-| Direction | Shell controls do not change the outgoing lifecycle state, and pause/resume listeners also receive local game reports. In shell mode the SDK automatically prevents default Space, Arrow, and wheel scrolling inside the frame. |
-| Input exceptions | It preserves interactive-field key behavior and Ctrl+wheel zoom. |
+### Pause, resume, and mute
+
+> **Do not echo shell controls:** set the engine's state idempotently in the listener without calling `jumby.pause()` or `jumby.resume()`.
+
+Pause and resume listeners receive both shell commands and local game reports. Shell commands do not advance the SDK's outgoing lifecycle state, so report only game-originated transitions, such as actions from your own pause menu.
+
+Register before initialization to receive the initial mute state. The SDK also prevents default Space, Arrow, and wheel scrolling inside shell frames while preserving interactive-field keys and Ctrl+wheel zoom.
 
 ### Mobile play
 
@@ -152,15 +169,22 @@ The hosted shell collects gameplay and runtime metrics from your lifecycle and f
 | `jumby.save.delete(key: string)` | `Promise<void>` |
 | `jumby.save.getAll()` | `Promise<Record<string, JsonValue>>` |
 
+### Keys, migrations, and quota
+
 | Topic | Contract |
 | --- | --- |
 | Save keys | Saves are explicit; the SDK does not patch localStorage or IndexedDB. Use 1–80 letters, digits, underscores, dots, or hyphens for cloud-save keys. |
 | Migration options | Pass `save: { schemaVersion, migrate }` to `initialize` (version defaults to 1). On `get` and `getAll`, `migrate(value, fromVersion, toVersion)` can return a new JSON value or a promise of one. |
 | Migration timing | The SDK migrates older entries and persists the result before returning. Do not call the save API inside the migration callback. |
 | Save quota | The SDK caps each serialized value at **1 MB (1,000,000 gzip bytes)**. The backend also caps the sum of compressed value sizes at 1 MB per signed-in player and game. |
+
+### Save persistence and fallback
+
+| Topic | Contract |
+| --- | --- |
 | Persistence | Postgres stores entries in `player_game_saves`, keyed by `(user_id, game_id, key)`, with `value` (`jsonb`), `schema_version`, `size_bytes` (gzip bytes), and `updated_at`. |
 | Cloud fallback | Without all four save capabilities, the SDK uses game/player-scoped localStorage. In non-strict mode it can also switch to localStorage if the shell reports saves unavailable before any remote operation succeeds. |
-| Memory fallback | It falls back to memory if storage is blocked or full, including in the opaque production iframe for guests. Local data is not automatically uploaded or merged after sign-in. |
+| Memory fallback | Live guest saves can survive reloads in the same browser and storage partition. If storage is blocked or full, guest saves fall back to memory and are lost on reload. Local data is not automatically uploaded or merged after sign-in. See [Playtest vs. live storage](/saves-and-economy/#playtest-vs-live-storage). |
 | Remote failures | Once cloud storage is active, failures propagate rather than silently switching stores. |
 
 ### Economy
@@ -178,6 +202,8 @@ The hosted shell collects gameplay and runtime metrics from your lifecycle and f
 
 ## Levels
 
+### Configure and play
+
 | `jumby.levels` method | Behavior |
 | --- | --- |
 | `configure(options?: LevelsOptions): void` | Replaces configuration without rewriting saved progress. Available on the singleton and each `Jumby` instance. |
@@ -188,11 +214,18 @@ The hosted shell collects gameplay and runtime metrics from your lifecycle and f
 | `fail(id: string): Promise<void>` | Reports failure without changing attempts, progression, or checkpoint. |
 | `unlock(id: string): Promise<boolean>` | Manual only; returns `true` only for a new grant with satisfied prerequisites. |
 | `getStreak(): Promise<DailyStreak>` | Daily only; returns `{ currentStreak: number, bestStreak: number }`. |
+
+### Checkpoints and rewarded help
+
+| `jumby.levels` method | Behavior |
+| --- | --- |
 | `saveCheckpoint(id: string, checkpoint: JsonValue): Promise<void>` | Stores JSON for a playable ID; starting again preserves it. |
 | `getCheckpoint(id: string): Promise<JsonValue \| undefined>` | Returns the saved checkpoint or `undefined`. |
 | `clearCheckpoint(id: string): Promise<void>` | Removes the checkpoint, if present. |
 | `unlockHint(id: string, options?: LevelRewardedOptions): Promise<boolean>` | Wraps a rewarded ad; `true` lets the game reveal its hint, without persisting a hint grant. |
 | `skip(id: string, options?: LevelRewardedOptions): Promise<boolean>` | A completed ad completes an unfinished playable level and clears its checkpoint, without adding attempts or metrics. |
+
+### Configuration and metrics
 
 | Option or type | Contract |
 | --- | --- |
@@ -204,6 +237,8 @@ The hosted shell collects gameplay and runtime metrics from your lifecycle and f
 | `LevelMetrics` | `Record<string, JsonValue>`; no built-in rating or scoring schema. |
 | `LevelRewardedOptions` | `{ placement?: string, onStart?: () => void }`, as in [rewarded ads](#ads). Both reward methods return `false` if the ad does not complete or configuration changes during the request; skip also returns `false` for completed levels. |
 
+### Progression modes
+
 | Mode | Eligibility |
 | --- | --- |
 | `sequential` (default) | In a manifest, each level after the first requires its immediate predecessor. Without a manifest, positive safe integer IDs in decimal string form unlock in order. |
@@ -213,6 +248,8 @@ The hosted shell collects gameplay and runtime metrics from your lifecycle and f
 | `daily` | IDs are UTC dates (`YYYY-MM-DD`); archives are playable, future dates are not. Only first-time completions or skips of today's level count toward the streak; missing a UTC day resets the current streak, not the best. |
 
 Manifest `requires` adds completion prerequisites in every manifest mode. Saved completions stay replayable even if prerequisites change.
+
+### Level storage and analytics
 
 | Save key | Scope |
 | --- | --- |
@@ -230,6 +267,8 @@ Manifest `requires` adds completion prerequisites in every manifest mode. Saved 
 
 All events send `{ level, mode, attempts }`; telemetry is best-effort.
 
+### Level errors
+
 | `JumbyError.code` | Cause |
 | --- | --- |
 | `INVALID_LEVELS_CONFIG` | Invalid mode, manifest, prerequisite, or metric direction. |
@@ -246,7 +285,7 @@ Save and ad errors can also propagate.
 
 | `jumby.leaderboards` method | Result when available | Unavailable |
 | --- | --- | --- |
-| `submitScore(leaderboardId, score, periodKey?)` | `true` if accepted; the backend keeps the player's best score. | `false` |
+| `submitScore(leaderboardId, score, periodKey?)` | `true` if accepted; the first accepted live score creates the board for that period. The backend keeps the player's highest score. | `false` |
 | `getTopScores(leaderboardId, { periodKey, limit }?)` | Array of `{ rank, score, player }` entries, highest score first. | `[]` |
 | `getPlayerRank(leaderboardId, periodKey?)` | The player's entry, or `null` if unranked. | `null` |
 
@@ -262,6 +301,8 @@ Save and ad errors can also propagate.
 | --- | --- |
 | Period defaults | Postgres groups boards by game, board ID, and `period_key`. Omit `periodKey` for `"all"`, or pass `"daily"` or `"weekly"` for the active UTC day or Monday-start week. |
 | Historical buckets | Read a dated bucket with `daily:YYYY-MM-DD` or `weekly:YYYY-MM-DD` (the UTC Monday date). Writes only accept all-time or the current daily/weekly bucket. |
+
+Live boards do not support monthly buckets or ascending order. See [setting up a board and score trust](/leaderboards/) and [live rate limits](/rate-limits/).
 
 ## Ads
 
@@ -338,7 +379,7 @@ Use a preview SDK build with multiplayer support; hosted play supports guests an
 
 ## Playtest
 
-Optional Playtest bridge hooks let Jumby Playtest (`jumby dev` and hosted `/playtest/<token>` drafts) inspect declared levels and economy state and drive playtest actions without affecting live gameplay.
+Optional Playtest bridge hooks let Jumby Playtest (`jumby dev` and hosted `/playtest/<token>` drafts) inspect declared levels and economy state. Hosted **Reset Save** also has an [owner save caveat](/saves-and-economy/#playtest-vs-live-storage).
 
 ```ts
 const off = jumby.playtest.register({

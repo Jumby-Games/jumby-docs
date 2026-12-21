@@ -71,7 +71,7 @@ ${fence("js", referenceJs)}
 
 ${fence("js", referenceEngine)}
 
-The reference's optional leaderboard action uses the demo ID \`pulse-break\`; replace it with a configured leaderboard ID for a published game, or omit that feature. The docs-only \`pulse-command\` listener is for sandbox controls and is not a platform API.
+The reference's optional leaderboard action uses the demo ID \`pulse-break\`; replace it with a configured leaderboard ID in your game code, or omit that feature. The first accepted live score creates the board; the docs-only \`pulse-command\` listener is for sandbox controls.
 
 Start and restart respond to \`click\`, so a synthetic DOM click on \`#game\` works in \`jumby dev\` without a \`pointerdown\`. Dragging still uses pointer events; test real input and audio manually if your automation cannot access the cross-origin game frame.
 
@@ -109,6 +109,8 @@ In hosted Playtest, open **Inspector** from the health indicator to see **SDK di
 For SDK-side debugging, initialize with \`diagnostics: true\` or \`onDiagnostic\` to see optional bridge fallbacks, or use \`strict: true\` to reject instead. See the [SDK reference](${md("game-sdk")}) for \`JumbyErrorCode\`, \`JumbyError.is(...)\`, \`isJumbyError\`, and shared \`@jumby/protocol\` validation.
 
 ## 6. Publish
+
+Stop at a private Playtest and wait for explicit owner approval before releasing the game.
 
 Check **Plan & usage** in [Studio](https://jumby.games/studio#plan) before publishing. Starter allows local Playtest multiplayer only; published rooms require Pro or Studio. See [creator plans](${md("publishing")}) and [pricing](https://jumby.games/pricing).
 

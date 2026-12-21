@@ -20,11 +20,13 @@ Keep credentials out of the browser build. Cover art can be JPEG, PNG, or WebP (
 
 ## Creator plans
 
-| Plan | Price | Published games | Build size | Concurrent multiplayer players | Revenue split (creator / Jumby) |
-| --- | --- | --- | --- | --- | --- |
-| Starter | $0/mo | Up to 3 | 50 MB | Local Playtest only; no published rooms | 65/35 |
-| Pro | $25/mo or $20/mo billed yearly | Up to 10 | 250 MB | Up to 500 | 70/30 |
-| Studio | $99/mo + metered usage | Unlimited | 1 GB | Up to 2,500 | 80/20 |
+| Plan | Price | Published games | Concurrent multiplayer players | Revenue split (creator / Jumby) |
+| --- | --- | --- | --- | --- |
+| Starter | $0/mo | Up to 3 | Local Playtest only; no published rooms | 65/35 |
+| Pro | $25/mo or $20/mo billed yearly | Up to 10 | Up to 500 | 70/30 |
+| Studio | $99/mo + metered usage | Unlimited | Up to 2,500 | 80/20 |
+
+Payouts are not live yet.
 
 - **Starter:** platform ads on.
 - **Pro:** ad-free opt-out, custom domain embeds, and 90-day analytics retention.
@@ -41,7 +43,15 @@ See [pricing](https://jumby.games/pricing) to compare plans, or open **Plan & us
 | `published` | A completed release. The public player selects the most recently activated published artifact build for the game. Publishing clears the game's unpublished flag. |
 | `preview` | An MCP playtest draft, not a public release. The owner can use **Promote to Live** in the playtest stage to publish that build without uploading again. |
 
-The CLI requests signed per-file artifact URLs when the output includes a root `index.html` and at most 250 files. The CLI's ZIP fallback can register a build, but the runtime only serves per-file artifacts, even if a ZIP build is marked `published`.
+## Build size and file limits
+
+| Limit or route | Starter | Pro | Studio | File and route rules |
+| --- | --- | --- | --- | --- |
+| Build size shown in Studio | 50 MiB | 250 MiB | 1 GiB | Plan entitlement, not an override of the CLI or MCP upload limits. |
+| CLI → signed per-file artifacts | 50 MiB by default | 50 MiB by default | 50 MiB by default | Local validation allows up to 100 MiB via `runtime.maxBundleSizeMb` and at most 25 MiB per file. The API signs at most 250 unique paths, including a root `index.html`. |
+| Creator API → signed per-file artifacts | Same path rules | Same path rules | Same path rules | The signing request checks paths and file count, not total bytes. Stay within your plan's build size. |
+| MCP inline Playtest or release | 5 MiB | 5 MiB | 5 MiB | At most 250 files and 5 MiB decoded total, including the root `index.html`. |
+| ZIP archive | Not served | Not served | Not served | Local CLI validation can pass up to 1,000 files, but the runtime will not serve a ZIP even if marked `published`. Use per-file artifacts. |
 
 Use [MCP playtests](/mcp/#playtest-drafts-before-publishing) for shareable drafts; the CLI's `--draft` flag stops a regular upload at `validating`.
 
@@ -49,11 +59,19 @@ Public play links use `https://jumby.games/games/<slug>`. The player loads the i
 
 Use the player or playtest link when sharing, not the raw bundle URL; see [runtime origins](/iframe-bridge/#participants-and-validation).
 
+For MCP inline validation errors on minified builds, see [Keep SDK calls in an unminified file](/troubleshooting/#keep-sdk-calls-in-an-unminified-file).
+
 ## Roll back, unpublish, or delete
 
 - **Roll back** with MCP's `rollback_release` to reactivate a previously published artifact build. It does not rebuild the game.
 - **Unpublish** in Studio, with `jumby unpublish`, or with MCP's `unpublish_game`. The game leaves the public catalogue but keeps builds, settings, and saves; previously published raw artifact URLs are not revoked. Publish or reactivate a release to make it live again.
 - **Delete** only when you want to permanently remove the game, builds, saves, and uploaded assets. Use Studio, `jumby delete`, or MCP's `delete_game`.
+
+## Children's privacy
+
+Jumby's [Privacy Policy](https://jumby.games/privacy) says Jumby does not knowingly collect personal information from children under 13. If children may play your game, keep personal information out of game inputs, saves, analytics, and share links; use the shell's sign-in rather than collecting credentials yourself.
+
+Before adding any data collection, check the privacy requirements that apply to your audience. If a child has shared personal information, [contact Jumby](https://jumby.games/contact).
 
 ## Creator API
 

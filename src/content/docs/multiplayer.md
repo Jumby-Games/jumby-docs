@@ -3,7 +3,14 @@ title: Multiplayer
 description: Create and join rooms, invite players, and synchronize game state with the Jumby multiplayer SDK.
 ---
 
+```html
+<script src="https://runtime.jumby.app/sdk/v1/jumby-sdk.global.js"></script>
+```
+
+Load this script before your game code and use `window.JumbySDK`. `@jumby/game-sdk` is not on npm yet; for module imports, use a [local SDK source build](https://github.com/Jumby-Games/jumby-sdk#readme).
+
 ```ts
+const jumby = window.JumbySDK;
 const invite = await jumby.share.getParam("room");
 const room = invite
   ? await jumby.multiplayer.joinRoom(invite)

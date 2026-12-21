@@ -19,7 +19,7 @@ export const sidebar = [
   },
   {
     label: "Reference",
-    items: ["game-sdk", "iframe-bridge", "cli"],
+    items: ["game-sdk", "iframe-bridge", "cli", "troubleshooting", "rate-limits", "changelog"],
   },
 ];
 

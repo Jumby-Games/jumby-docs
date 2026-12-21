@@ -17,19 +17,6 @@ export function getStaticPaths() {
         },
       },
     },
-    {
-      params: { legacy: "troubleshooting" },
-      props: {
-        fallback: "/player-integration/",
-        fragments: {
-          "web-audio-does-not-play": "/player-integration/#web-audio-does-not-play",
-          "scrollbars-inside-the-iframe": "/player-integration/#scrollbars-inside-the-iframe",
-          "mobile-touch-and-safe-areas": "/player-integration/#mobile-touch-and-safe-areas",
-          "saves-differ-between-guest-and-signed-in-play": "/saves-and-economy/#guest-saves",
-          "the-splash-stalls-or-never-disappears": "/loading-and-splash/#inline-custom-loader",
-        },
-      },
-    },
   ];
 }
 
@@ -51,5 +38,6 @@ const { fallback, fragments } = Astro.props;
   <body>
     <p>This page moved. <a href={fallback}>Open the guide</a>.</p>
     <ul>{Object.entries(fragments).map(([key, href]) => <li><a href={href}>{key.replaceAll("-", " ")}</a></li>)}</ul>
+    <p><a href="https://jumby.games/contact">Support</a></p>
   </body>
 </html>

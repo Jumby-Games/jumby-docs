@@ -25,7 +25,19 @@ In TypeScript, `await jumby.save.get<number>("best")` returns `number | undefine
 
 Update the inventory UI only if `jumby.economy.purchaseItem({ itemId: "shield", currency: "coins", price: 10 })` returns true. In Jumby Playtest, economy state is reported automatically and currency grants or resets can update your HUD through [Playtest hooks](/game-sdk/#playtest).
 
-## Guest saves
+## Playtest vs. live storage
+
+| Where you play | What happens to saves |
+| --- | --- |
+| Published game, signed in | SDK saves are stored on Jumby for that player and game when cloud-save capabilities are available. |
+| Published game, guest | The game's isolated origin allows browser storage. SDK saves normally survive a reload in the same browser and storage partition; if storage is blocked or full, they last only in memory. Guest saves do not merge into cloud saves at sign-in. |
+| Hosted private Playtest | The opaque iframe cannot use its own browser storage. The shell simulates SDK saves in memory: reloading only the frame can retain them, but refreshing or closing the Playtest page resets them. |
+
+**Reset Save** clears simulated progress. When the game owner uses it in hosted Playtest, it can also clear that owner's cloud saves for the same game.
+
+Test reload and sign-in separately on the live player; hosted Playtest is not a persistence test.
+
+### Guest saves
 
 If a save is missing after sign-in or reload, check the game ID, key, and storage scope. Don't treat a failed read as an empty save.
 

@@ -5,6 +5,12 @@ description: Wire Vanilla JS, Phaser, or Three.js to the player and test mobile 
 
 import { Tabs, TabItem } from "@astrojs/starlight/components";
 
+```html
+<script src="https://runtime.jumby.app/sdk/v1/jumby-sdk.global.js"></script>
+```
+
+Load this script before your game code and use `window.JumbySDK`. `@jumby/game-sdk` is not on npm yet; for module imports, use a [local SDK source build](https://github.com/Jumby-Games/jumby-sdk#readme).
+
 <Tabs>
 <TabItem label="Vanilla JS">
 
@@ -57,9 +63,13 @@ jumby.ready();
 </TabItem>
 </Tabs>
 
-Load the hosted SDK for Vanilla JS as shown in the [shared recipe](/llms.txt), or install your engine and `@jumby/game-sdk` for the engine examples. Use the assigned game ID, set `SHELL_ORIGIN` to `https://jumby.games` (or the local shell origin under `jumby dev`), and connect your own scene and audio.
+The engine tabs show local module imports; you can also replace the SDK import with `const jumby = window.JumbySDK;` when loading the hosted script.
+
+Use the assigned game ID, set `SHELL_ORIGIN` to `https://jumby.games` (or the local shell origin under `jumby dev`), and connect your own scene and audio.
 
 Call `jumby.start()` from the game's Start handler and apply shell mute to your audio bus (Three.js rendering itself has no audio).
+
+In pause and resume listeners, set the engine state without calling the SDK back. [Why pause can fire twice](/game-sdk/#pause-resume-and-mute).
 
 The public player frames the game from `https://<slug>.jumby.app`, while the shell is still `https://jumby.games`. Keep asset URLs relative to the build and load the SDK script from the [shared runtime](/iframe-bridge/#participants-and-validation).
 
@@ -78,6 +88,17 @@ body { overflow: hidden; }
 ```
 
 Resize the drawing buffer to the iframe, not the outer viewport. Keep scrollable menus in their own containers.
+
+## Player viewport sizes
+
+These are CSS pixels. Measure the iframe from your game (`window.innerWidth` and `window.innerHeight`) at startup and on resize; the outer browser dimensions include UI your game cannot draw into.
+
+| Surface | Space available to the game |
+| --- | --- |
+| Live desktop | The public game page uses a 16:9 stage beside the navigation rail. A 1,200 px-wide stage gives you 1,200 × 675 px; the rail and controls are outside it. |
+| Live phone, portrait | At 780 px wide or less the player fills the height left between navigation and the bottom controls. At 390 × 844, expect up to 390 px of width, less any horizontal safe-area insets; height varies with the browser and controls. |
+| Live phone, landscape | The same flexible layout applies to coarse pointers at up to 950 px wide and 500 px high. On an 844 × 390 viewport, the game gets less than 390 px of height because the navigation and controls remain visible. |
+| Hosted Playtest | Desktop mode fills its stage, up to a 1,600 px frame width. In one hosted Playtest measurement, a 390 × 844 viewport gave the game 372 × 692 px; toolbars, device preview mode, and safe areas can change the result. |
 
 ## Mobile touch and safe areas
 

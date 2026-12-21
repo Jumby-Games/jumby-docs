@@ -23,7 +23,9 @@ The wildcard exception applies only to replies to an opaque frame. The SDK alway
 
 The SDK defaults to `shellOrigin: "https://jumby.games"`, not the game origin. The hosted SDK script stays on `https://runtime.jumby.app/sdk/v1/jumby-sdk.global.js`.
 
-Keep build assets release-relative so the same files work under either runtime origin. Use the SDK's save methods for progress you expect to survive a move between origins; browser storage is scoped to an origin when available.
+Keep build assets release-relative so the same files work under either runtime origin.
+
+Signed-in live SDK saves are scoped to the player and game; guest browser storage is scoped to an origin and browser partition. See [Playtest vs. live storage](/saves-and-economy/#playtest-vs-live-storage).
 
 | Topic | Contract |
 | --- | --- |

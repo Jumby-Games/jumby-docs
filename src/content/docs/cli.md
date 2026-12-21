@@ -39,6 +39,14 @@ Use `jumby --help`, `jumby --version`, or `jumby <command> --help`. Project comm
 - The API URL is resolved from `--api-url`, `JUMBY_API_URL`, the stored credentials, or `https://api.jumby.games`, in that order.
 - The credential file is `credentials.json` inside `JUMBY_CONFIG_DIR` if set, otherwise `$XDG_CONFIG_HOME/jumby` or `~/.config/jumby`. Keep tokens out of source, logs, and release files.
 
+### Get a token for CI
+
+1. On a trusted machine, run `jumby login` as an approved creator. Open the URL printed by the CLI, enter the device code, and approve access in Studio.
+2. Transfer the `token` field from the local credentials file directly into your CI provider's secret store as `JUMBY_TOKEN`. Use a separate `JUMBY_CONFIG_DIR` for this login if you want to keep the CI session separate from your normal login.
+3. Expose the secret only to the authenticated job and run `jumby whoami` to verify the account before publishing. Set `JUMBY_API_URL` as well if you signed in against a non-default environment.
+
+If the token expires or is exposed, log in again and replace the secret. To revoke the old session, run `jumby logout` from the local config directory environment that stored it.
+
 ## Agent skills
 
 Discover and read the same bundled skills as MCP's `list_skills` and `read_skill`. No login or game project is required.
@@ -69,7 +77,7 @@ See [Agent Skills](/agent-skills/) for the catalog and MCP equivalents.
 - The local stage advertises the `"playtest"` capability and supports the v1 handshake, lifecycle, pause/resume/mute, and simulated feature responses; older SDKs fall back to clearing saves and reloading on Reset Save. Verify hosted loading, ads, and mobile behavior separately.
 - Run `jumby validate --strict` directly for static games. For a project with a build command, run `jumby build` first to check production output. Use `--skip-build-check` for an early source/config check or `--json` for a structured report.
 - CLI builds with [splash theme support](/loading-and-splash/#splash-theme) validate the optional `splash` object in `jumby.config.json` and sync it to the game during `jumby publish`.
-- The source scan recognizes v1 calls such as `jumby.ready()` and the namespaced shell events. A passing scan does not exercise the bridge.
+- A passing source scan does not exercise the bridge or guarantee that [MCP will accept a minified build](/troubleshooting/#keep-sdk-calls-in-an-unminified-file). See [troubleshooting](/troubleshooting/) for validation codes.
 - Use `jumby publish --dry-run` to build, validate, and package without uploading.
 
 ## Release requirements
@@ -80,7 +88,7 @@ See [Agent Skills](/agent-skills/) for the catalog and MCP equivalents.
 | Release files | Valid HTML inside the configured output directory; include required assets with release-relative paths. Use SDK v1 and the assigned game ID, not the slug. |
 | Cover | JPEG, PNG or WebP; max 5 MiB; square recommended, not required. |
 | Listing | Description up to 1,000 characters; up to 10 tags of 24 characters each. |
-| Limits | CLI validation allows up to 1,000 files, 25 MiB per file, and 50 MiB total by default. Set `runtime.maxBundleSizeMb` to change the total, up to 100 MiB. Direct artifact upload requires a root `index.html` and no more than 250 files. |
+| Limits | See [build size and file limits](/publishing/#build-size-and-file-limits) for the differences between local validation, per-file uploads, and MCP. |
 | Upload | Use individual artifacts for hosted play. The CLI can fall back to ZIP, but a registered ZIP is not served by the hosted player. Dry runs do not sign in, create a game, or upload. |
 | Release | See [Build states and uploads](/publishing/#build-states-and-uploads). |
 
