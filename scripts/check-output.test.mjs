@@ -143,6 +143,15 @@ test("llms.txt indexes clean Markdown exports for every guide", async () => {
   }
 });
 
+test("stage-clear guidance keeps results independent of persistence", async () => {
+  const [levels, index, library] = await Promise.all(["levels.md", "llms.txt", "prompt-library.md"].map((file) =>
+    readFile(new URL(file, dist), "utf8")));
+  assert.match(levels, /stopCheckpointing\(\);[\s\S]*showStageClear\(\);[\s\S]*void levels\.complete\(id\)\.catch\(/);
+  assert.match(levels, /Successful completion already clears that level's checkpoint/);
+  assert.match(index, /paint stage-clear UI before calling `levels\.complete\(\)` in the background/);
+  assert.match(library, /Paint stage-clear UI before calling jumby\.levels\.complete in the background/);
+});
+
 test("agent skills are discoverable through the CLI and MCP", async () => {
   for (const slug of ["agent-skills", "cli", "llms.txt"]) {
     const path = slug === "llms.txt" ? slug : `${slug}/index.html`;

@@ -15,14 +15,30 @@ await jumby.initialize({ gameId: "YOUR_GAME_ID", shellOrigin: SHELL_ORIGIN });
 const { levels } = jumby;
 levels.configure({ levels: [{ id: "intro" }, { id: "canyon" }] });
 const id = await levels.current();
-if (id !== undefined) {
-  await levels.start(id);
-  const won = await playLevel(id); // Your game supplies this function.
-  if (won) await levels.complete(id); else await levels.fail(id);
+if (id !== undefined) await levels.start(id);
+```
+
+## Finish a stage without blocking play
+
+Paint the stage-clear screen first; never make it wait for `levels.complete()` or any other persistence call. Stop checkpointing and cancel scheduled saves once the stage is finishing.
+
+```ts
+function finishStage(id: string) {
+  stopCheckpointing();
+  showStageClear();
+  requestAnimationFrame(() => {
+    setTimeout(() => {
+      void levels.complete(id).catch(reportLevelError);
+    }, 0);
+  });
 }
 ```
 
-Run this flow from your level entry point and let your game handle loading, scoring, and UI.
+Level persistence is best-effort: shell requests have bounded timeouts, and a save can still fail. Keep the result visible and handle save failures separately.
+
+Successful completion already clears that level's checkpoint; don't call `clearCheckpoint()` afterward. On a failed attempt, show the result and call `levels.fail(id)` instead.
+
+If the stage also ends the run, report `jumby.over()` after showing the result. It's a lifecycle notification, not a save acknowledgment.
 
 ## Pick a mode
 
@@ -48,7 +64,9 @@ const skip = async () => {
 };
 ```
 
-Restore `checkpoint` in your game and wire the callbacks to checkpoints, reset, and separate opt-in buttons. Leave the level unchanged if the player cancels the ad.
+Restore `checkpoint` in your game and wire the callbacks to checkpoints, an explicit reset, and separate opt-in buttons. Leave the level unchanged if the player cancels the ad.
+
+Save checkpoints at meaningful milestones, not on every input. With save batching, rapid checkpoint writes can be coalesced, so not every intermediate snapshot is stored.
 
 With a CLI build that supports [progression validation](/cli/#progression-validation), add the optional top-level `"progression": "levels"` field to `jumby.config.json` and run `jumby validate`. Keep `levels.configure()` in your game code to select the mode and manifest; add optional `name` fields and [Playtest hooks](/game-sdk/#playtest) so creators can jump between levels in Jumby Playtest.
 

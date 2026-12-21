@@ -19,6 +19,10 @@ if (typeof prior.day !== "number" || prior.day < day) {
 
 Run after initialization, one check-in at a time; catch failures so players can retry. UTC days are not a trusted clock or an atomic reward claim.
 
+Save calls are best-effort, with bounded timeouts on shell requests (5 seconds per request by default). Keep gameplay and result screens independent of save success.
+
+With save batching, rapid cloud writes to the same key can be coalesced or debounced. Save at meaningful milestones, not on every input or frame.
+
 In TypeScript, `await jumby.save.get<number>("best")` returns `number | undefined`. The type argument does not validate stored data; check values when the stored shape may differ.
 
 ## Economy
