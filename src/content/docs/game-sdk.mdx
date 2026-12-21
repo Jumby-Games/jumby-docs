@@ -71,6 +71,8 @@ try {
 
 After initialization, call these methods or pass the corresponding event to `report(event)`.
 
+Lifecycle reports are best-effort notifications that return `void`, not promises or acknowledgments. Show the result before reporting `over()` at the end of a run.
+
 | Method | Event | Valid transition |
 | --- | --- | --- |
 | `ready()` | `game.ready` | loading → ready |
@@ -162,6 +164,8 @@ The hosted shell collects gameplay and runtime metrics from your lifecycle and f
 
 ## Saves and economy
 
+Treat save and level persistence as best-effort, and don't gate player-facing UI on a save succeeding. Individual shell save requests time out after 5,000 ms by default (see [`timeoutMs`](#imports-and-initialization)); a level operation can involve multiple requests.
+
 | Method | Returns |
 | --- | --- |
 | `jumby.save.get<T = JsonValue>(key: string)` | `Promise<T \| undefined>`; missing keys return `undefined`. The optional type argument does not validate stored data. |
@@ -203,6 +207,8 @@ The hosted shell collects gameplay and runtime metrics from your lifecycle and f
 ## Levels
 
 ### Configure and play
+
+Follow the [stage-clear pattern](/levels/#finish-a-stage-without-blocking-play): stop checkpointing, paint the result, and call `complete()` without waiting to show the UI. A successful completion clears the checkpoint without a separate `clearCheckpoint()` call.
 
 | `jumby.levels` method | Behavior |
 | --- | --- |
