@@ -112,8 +112,6 @@ For SDK-side debugging, initialize with \`diagnostics: true\` or \`onDiagnostic\
 
 Stop at a private Playtest and wait for explicit owner approval before releasing the game.
 
-Check **Plan & usage** in [Studio](https://jumby.games/studio#plan) before publishing. Starter allows local Playtest multiplayer only; published rooms require Pro or Studio. See [creator plans](${md("publishing")}) and [pricing](https://jumby.games/pricing).
-
 CLI route:
 
 1. Sign in: \`jumby login\` prints a URL and code for the user to approve in a browser. In CI, set \`JUMBY_TOKEN\` instead.

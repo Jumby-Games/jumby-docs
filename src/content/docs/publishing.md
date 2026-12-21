@@ -1,6 +1,6 @@
 ---
 title: Publishing requirements
-description: Compare creator plans, connect a project to Studio, and publish or manage a release.
+description: Connect a project to Studio and publish or manage a release.
 ---
 
 ```sh
@@ -8,6 +8,8 @@ jumby login
 jumby publish --dry-run
 jumby publish
 ```
+
+Publishing is free and ad-supported. Creators will receive a share of ad revenue once payouts launch.
 
 ## Studio and game metadata
 
@@ -17,22 +19,6 @@ jumby publish
 4. Publish from the project root and select **Open live game** in Studio or open the URL printed by the CLI. Play a full run on the live page.
 
 Keep credentials out of the browser build. Cover art can be JPEG, PNG, or WebP (up to 5 MiB); square is recommended.
-
-## Creator plans
-
-| Plan | Price | Published games | Concurrent multiplayer players | Revenue split (creator / Jumby) |
-| --- | --- | --- | --- | --- |
-| Starter | $0/mo | Up to 3 | Local Playtest only; no published rooms | 65/35 |
-| Pro | $25/mo or $20/mo billed yearly | Up to 10 | Up to 500 | 70/30 |
-| Studio | $99/mo + metered usage | Unlimited | Up to 2,500 | 80/20 |
-
-Payouts are not live yet.
-
-- **Starter:** platform ads on.
-- **Pro:** ad-free opt-out, custom domain embeds, and 90-day analytics retention.
-- **Studio:** five team seats.
-
-See [pricing](https://jumby.games/pricing) to compare plans, or open **Plan & usage** in [Jumby Studio](https://jumby.games/studio#plan) to see your tier, limits, and published-game count.
 
 ## Build states and uploads
 
@@ -45,13 +31,12 @@ See [pricing](https://jumby.games/pricing) to compare plans, or open **Plan & us
 
 ## Build size and file limits
 
-| Limit or route | Starter | Pro | Studio | File and route rules |
-| --- | --- | --- | --- | --- |
-| Build size shown in Studio | 50 MiB | 250 MiB | 1 GiB | Plan entitlement, not an override of the CLI or MCP upload limits. |
-| CLI → signed per-file artifacts | 50 MiB by default | 50 MiB by default | 50 MiB by default | Local validation allows up to 100 MiB via `runtime.maxBundleSizeMb` and at most 25 MiB per file. The API signs at most 250 unique paths, including a root `index.html`. |
-| Creator API → signed per-file artifacts | Same path rules | Same path rules | Same path rules | The signing request checks paths and file count, not total bytes. Stay within your plan's build size. |
-| MCP inline Playtest or release | 5 MiB | 5 MiB | 5 MiB | At most 250 files and 5 MiB decoded total, including the root `index.html`. |
-| ZIP archive | Not served | Not served | Not served | Local CLI validation can pass up to 1,000 files, but the runtime will not serve a ZIP even if marked `published`. Use per-file artifacts. |
+| Limit or route | File and route rules |
+| --- | --- |
+| CLI → signed per-file artifacts | Local validation allows 50 MiB total by default, up to 100 MiB via `runtime.maxBundleSizeMb`, and at most 25 MiB per file. The API signs at most 250 unique paths, including a root `index.html`. |
+| Creator API → signed per-file artifacts | The signing request checks paths and file count, not total bytes. |
+| MCP inline Playtest or release | At most 250 files and 5 MiB decoded total, including the root `index.html`. |
+| ZIP archive | Local CLI validation can pass up to 1,000 files, but the runtime will not serve a ZIP even if marked `published`. Use per-file artifacts. |
 
 Use [MCP playtests](/mcp/#playtest-drafts-before-publishing) for shareable drafts; the CLI's `--draft` flag stops a regular upload at `validating`.
 

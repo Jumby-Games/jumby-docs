@@ -186,20 +186,27 @@ test("docs lead with a snippet and only guide pages end with one next step", asy
   }
 });
 
-test("SDK hardening and creator plans are discoverable in the built docs", async () => {
+test("SDK hardening is discoverable in the built docs", async () => {
   const sdk = await readFile(new URL("game-sdk/index.html", dist), "utf8");
   assert.match(sdk, /id="diagnostics-and-typed-errors"/);
   assert.match(sdk, /id="playtest-inspector-diagnostics"/);
-  const publishing = await readFile(new URL("publishing/index.html", dist), "utf8");
-  assert.match(publishing, /id="creator-plans"/);
-  assert.match(publishing, /href="https:\/\/jumby\.games\/pricing"/);
   const index = await readFile(new URL("llms.txt", dist), "utf8");
   for (const term of ["shellOrigin` defaults to `https://jumby.games", "@jumby/protocol", "onDiagnostic",
-    "JumbyErrorCode", "isJumbyError", "SDK diagnostics", "refreshes the room ticket",
-    "Starter allows local Playtest multiplayer only", "https://jumby.games/pricing"]) {
+    "JumbyErrorCode", "isJumbyError", "SDK diagnostics", "refreshes the room ticket"]) {
     assert.ok(index.includes(term), term);
   }
   assert.doesNotMatch(index, /https:\/\/jumby\.gg/);
+});
+
+test("publishing is described as free and ad-supported without creator tiers", async () => {
+  const note = /Publishing is free and ad-supported\. Creators will receive a share of ad revenue once payouts launch\./;
+  for (const path of ["publishing/index.html", "multiplayer/index.html", "llms.txt", "llms-full.txt"]) {
+    const output = await readFile(new URL(path, dist), "utf8");
+    assert.doesNotMatch(output, /creator[- ]plans|jumby\.games\/pricing|studio#plan|plan entitlements?|\bStarter\b|Pro or Studio/i, path);
+    if (path === "publishing/index.html" || path === "llms-full.txt") {
+      assert.match(output, note, path);
+    }
+  }
 });
 
 test("SDK guides lead with the hosted script and explain module availability", async () => {
@@ -224,7 +231,7 @@ test("MCP documentation topics have extension-independent Markdown exports", asy
 
 test("publishing and troubleshooting guidance preserves key policy and deep links", async () => {
   const publishing = await readFile(new URL("publishing/index.html", dist), "utf8");
-  for (const term of ["Payouts are not live yet.", 'id="build-size-and-file-limits"', 'id="childrens-privacy"']) {
+  for (const term of ['id="build-size-and-file-limits"', 'id="childrens-privacy"']) {
     assert.ok(publishing.includes(term), term);
   }
   const troubleshooting = await readFile(new URL("troubleshooting/index.html", dist), "utf8");
